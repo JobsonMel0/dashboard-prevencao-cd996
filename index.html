@@ -3,396 +3,1691 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ocorrências de Devoluções CD 996 AL</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <title>Prevenção de Perdas - Painel de Auditorias CD 996 AL</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
   <style>
-    body { background-color: #16181a; color: #f3f4f6; font-family: 'Segoe UI', Tahoma, sans-serif; }
-    .card-kpi { background-color: #1b1d20; border: 1px solid #3c4043; border-radius: 14px; transition: border-color 0.15s ease; }
-    .card-kpi:hover { border-color: #6b7280; }
-    .tab-btn.active { background-color: #dc2626; color: #ffffff; border-color: #dc2626; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #1b1d20; }
-    ::-webkit-scrollbar-thumb { background: #3c4043; border-radius: 4px; }
+    :root {
+      --bg-main: #111317;
+      --bg-card: #181b20;
+      --bg-card-alt: #1f232a;
+      --border: #2c313a;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent-red: #e11d24;
+      --accent-blue: #0077c8;
+      --accent-cyan: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-green: #10b981;
+      --accent-slate: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    body { background: var(--bg-main); color: var(--text-main); min-height: 100vh; padding: 18px 24px 48px; }
+
+    /* Top Header */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 18px; flex-wrap: wrap; gap: 12px;
+    }
+    .brand-group { display: flex; align-items: center; gap: 14px; }
+    .brand-logo { width: 100px; height: 70px; object-fit: contain; flex-shrink: 0; }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: 1.5px; color: #cbd5e1; text-transform: uppercase; }
+    .brand-title span { font-weight: 400; color: #94a3b8; font-size: 12px; }
+
+    .nav-wrapper {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+    }
+    .top-update-row {
+      display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    }
+    .top-update-badge {
+      font-size: 11px; color: var(--text-muted); text-align: right;
+    }
+    .top-update-badge strong {
+      color: var(--accent-cyan); font-weight: 600;
+    }
+    .btn-refresh-top {
+      background: #1f232a; color: var(--accent-cyan); border: 1px solid #334155;
+      padding: 3px 9px; border-radius: 5px; font-size: 11px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s ease;
+    }
+    .btn-refresh-top:hover { background: #262b34; border-color: var(--accent-cyan); color: #fff; }
+    .btn-refresh-top:disabled { opacity: 0.6; cursor: wait; }
+
+    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .nav-btn {
+      background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border);
+      padding: 9px 18px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { border-color: #4b5563; background: var(--bg-card-alt); }
+    .nav-btn.active { background: var(--accent-red); border-color: var(--accent-red); color: #fff; }
+
+    /* Section & Header */
+    .tab-section { display: none; animation: fadeIn 0.2s ease; }
+    .tab-section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      margin-bottom: 16px;
+    }
+    .section-header h1 { font-size: 22px; font-weight: 700; letter-spacing: 0.4px; }
+
+    .sub-section-divider {
+      margin: 32px 0 18px; padding-top: 22px; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    .sub-section-divider h2 { font-size: 17px; font-weight: 700; color: var(--accent-cyan); text-transform: uppercase; letter-spacing: 0.6px; }
+    .sub-section-divider p { font-size: 12px; color: var(--text-muted); }
+
+    /* Filter Bar */
+    .filters-bar {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px;
+      background: var(--bg-card); border: 1px solid var(--border); padding: 12px 14px; border-radius: 8px;
+    }
+    .filter-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+    .filter-item label { font-weight: 600; color: #d1d5db; }
+    select, input[type="date"], input[type="text"] {
+      background: #111317; color: var(--text-main); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 5px; font-size: 12px; outline: none;
+    }
+    select:focus, input:focus { border-color: var(--accent-cyan); }
+    .btn-clear {
+      background: #262b34; color: #e5e7eb; border: 1px solid #374151;
+      padding: 6px 12px; border-radius: 5px; font-size: 12px; cursor: pointer;
+    }
+    .btn-clear:hover { background: #374151; }
+
+    /* Cards Grid */
+    .kpi-grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .kpi-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 16px; display: flex; flex-direction: column; justify-content: center;
+    }
+    .kpi-card { text-align: center; min-height: 92px; }
+    .kpi-label { font-size: 12px; color: #d1d5db; margin-bottom: 8px; font-weight: 500; }
+    .kpi-value { font-size: 23px; font-weight: 700; color: #ffffff; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+    /* Layout Columns */
+    .split-60-40 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; margin-bottom: 18px; }
+    .split-50-50 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+    .grid-3-blocks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 18px; }
+
+    @media (max-width: 1024px) {
+      .split-60-40, .split-50-50, .grid-3-blocks, .kpi-grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .panel-title { font-size: 13px; font-weight: 700; color: #e5e7eb; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .chart-box { position: relative; height: 260px; width: 100%; }
+    .chart-box-sm { position: relative; height: 235px; width: 100%; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; max-height: 360px; border-radius: 8px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    thead th {
+      position: sticky; top: 0; background: #1d2128; color: #e5e7eb; text-align: left;
+      padding: 9px 10px; border-bottom: 1px solid var(--border); font-weight: 700; white-space: nowrap;
+    }
+    tbody td { padding: 7px 10px; border-bottom: 1px solid #232730; color: #d1d5db; white-space: nowrap; }
+    tbody tr:nth-child(even) { background: #15181d; }
+    tbody tr:hover { background: #222730; }
+    tfoot td {
+      position: sticky; bottom: 0; background: #1a1e25; color: var(--accent-cyan);
+      font-weight: 700; padding: 8px 10px; border-top: 1px solid var(--border);
+    }
+    .num { text-align: right; }
+    .badge { padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+    .badge-transp { background: rgba(225, 29, 36, 0.2); color: #fca5a5; }
+    .badge-cd { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .badge-ok { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+
+    /* Config Banner & Footer */
+    .config-banner {
+      background: #1e293b; border: 1px solid #334155; color: #e2e8f0; padding: 10px 14px;
+      border-radius: 8px; margin-bottom: 16px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .footer-bar {
+      margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted);
+    }
   </style>
 </head>
-<body class="min-h-screen p-3 md:p-5 flex flex-col justify-between">
-  <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbwcCYPG2D1hHaFN35YXKSkdY1UqOH9vjW9VZik2sIwzyRu8g_VfejcP_upO1n-zHVOFEw/exec";
-  </script>
-  <div class="max-w-[1440px] w-full mx-auto space-y-4">
-    <header class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 pb-2 border-b border-gray-800">
-      <div class="flex items-center gap-4">
-        <img src="logo-empresa.png" alt="Novo Mateus" class="h-10 md:h-12 object-contain" />
-        <img src="logo-prevencao.png" alt="Prevenção de Perdas" class="h-7 md:h-8 object-contain" />
+<body>
+
+  <!-- TOPBAR PADRÃO -->
+  <header class="topbar">
+    <div class="brand-group">
+      <img src="logo-novo.png" alt="Novo Atacarejo" class="brand-logo" onerror="this.onerror=null; this.src='https://webmail.novoatacarejo.com/?_task=login&_action=plugin.logo&_user=';" />
+      <div style="width:1px;height:44px;background:#2c313a;"></div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <svg width="42" height="42" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+          <path d="M32 4L8 14V30C8 46.5 18.2 57.6 32 61C45.8 57.6 56 46.5 56 30V14L32 4Z" fill="#181b20" stroke="#e11d24" stroke-width="3.5"/>
+          <path d="M32 10L14 17.5V30C14 43.2 21.8 52.1 32 55C42.2 52.1 50 43.2 50 30V17.5L32 10Z" fill="rgba(0,119,200,0.16)" stroke="#0077c8" stroke-width="1.8"/>
+          <path d="M23 32L29.5 38.5L42 25" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <div class="brand-title">PREVENÇÃO <span>DE PERDAS</span></div>
+          <div style="font-size:11px;color:#9ca3af;">Painel Integrado de Auditorias &amp; Devoluções — CD 996 AL</div>
+        </div>
       </div>
-      <nav class="flex flex-wrap gap-1.5">
-        <button onclick="trocarAba('devolucao')" id="btn-devolucao" class="tab-btn active px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-700 transition">Devoluções</button>
-        <button onclick="trocarAba('externa')" id="btn-externa" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-700 text-gray-300 hover:bg-gray-800 transition">Aud. Externa</button>
-        <button onclick="trocarAba('loja')" id="btn-loja" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-700 text-gray-300 hover:bg-gray-800 transition">Aud. Loja</button>
-        <button onclick="trocarAba('aereo')" id="btn-aereo" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-700 text-gray-300 hover:bg-gray-800 transition">Aud. Aéreo</button>
+    </div>
+
+    <div class="nav-wrapper">
+      <div class="top-update-row">
+        <div class="top-update-badge" id="lastUpdateText">Atualizado em: <strong>--/--/---- --:--</strong></div>
+        <button class="btn-refresh-top" id="btnRefreshTop" onclick="loadAllData()" title="Sincronizar novamente com a Planilha Mestre">&#x21bb; Atualizar</button>
+      </div>
+      <nav class="nav-tabs">
+        <button class="nav-btn active" onclick="switchTab('devolucoes', this)">Devoluções</button>
+        <button class="nav-btn" onclick="switchTab('externa', this)">Aud. Externa</button>
+        <button class="nav-btn" onclick="switchTab('loja', this)">Aud. Loja</button>
+        <button class="nav-btn" onclick="switchTab('aereo', this)">Aud. Aéreo</button>
       </nav>
-    </header>
+    </div>
+  </header>
 
-    <main id="view-devolucao" class="space-y-4">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <h1 class="text-xl md:text-2xl font-normal tracking-wide text-white uppercase">OCORRÊNCIAS DE DEVOLUÇÕES CD 996 AL</h1>
-        <div class="flex flex-wrap items-center gap-3">
-          <div class="flex items-center gap-2">
-            <label class="text-xs text-gray-300">Transportadora:</label>
-            <select id="filtro-transportadora" onchange="aplicarFiltros()" class="bg-[#1b1d20] border border-gray-600 rounded px-2.5 py-1 text-xs text-white min-w-[160px]"><option value="TODOS">Todos</option></select>
-          </div>
-          <div class="flex items-center gap-2">
-            <label class="text-xs text-gray-300">Status:</label>
-            <select id="filtro-status" onchange="aplicarFiltros()" class="bg-[#1b1d20] border border-gray-600 rounded px-2.5 py-1 text-xs text-white min-w-[140px]"><option value="TODOS">Todos</option><option value="FINALIZADO" selected>FINALIZADO</option></select>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-4 pb-1">
-        <div class="flex items-center gap-2">
-          <span class="text-xs text-gray-300">Período:</span>
-          <input type="date" id="filtro-data-ini" onchange="aplicarFiltros()" class="bg-[#1b1d20] border border-gray-600 rounded px-2 py-1 text-xs text-white" />
-          <input type="date" id="filtro-data-fim" onchange="aplicarFiltros()" class="bg-[#1b1d20] border border-gray-600 rounded px-2 py-1 text-xs text-white" />
-        </div>
-
-        <div class="relative flex items-center gap-2">
-          <span class="text-xs text-gray-300">Tipos de ocorrências:</span>
-          <button type="button" onclick="toggleDropdownMotivo()" id="btn-dropdown-motivo" class="bg-[#1b1d20] border border-gray-600 rounded px-2.5 py-1 text-xs text-white min-w-[170px] flex items-center justify-between gap-2">
-            <span id="label-motivos-selecionados">Todos</span>
-            <span class="text-[10px] text-gray-400">▼</span>
-          </button>
-          <div id="menu-motivos" class="hidden absolute top-full left-0 mt-1 w-60 bg-[#1b1d20] border border-gray-600 rounded-lg shadow-xl p-2 z-50 space-y-1 max-h-60 overflow-y-auto"></div>
-        </div>
-
-        <button onclick="limparFiltros()" class="px-2.5 py-1 rounded bg-gray-800 hover:bg-gray-700 text-xs text-gray-300 border border-gray-600">Limpar Filtros</button>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="card-kpi p-3.5 text-center flex flex-col justify-center min-h-[105px]"><span class="text-xs text-gray-300 font-medium">Qtd. de ocorrências</span><strong id="kpi-qtd" class="text-2xl xl:text-3xl font-semibold mt-1.5 text-white">0</strong></div>
-          <div class="card-kpi p-3.5 text-center flex flex-col justify-center min-h-[105px]"><span class="text-xs text-gray-300 font-medium">Valor total analisado</span><strong id="kpi-total" class="text-xl xl:text-2xl font-semibold mt-1.5 text-white">R$ 0,00</strong></div>
-          <div class="card-kpi p-3.5 text-center flex flex-col justify-center min-h-[105px]"><span class="text-xs text-gray-300 font-medium">Ocorrências por falta</span><strong id="kpi-falta" class="text-xl xl:text-2xl font-semibold mt-1.5 text-white">R$ 0,00</strong></div>
-
-          <div class="card-kpi p-3.5 text-center flex flex-col justify-center min-h-[105px]"><span class="text-xs text-gray-300 font-medium">Ocorrências por sobra</span><strong id="kpi-sobra" class="text-xl xl:text-2xl font-semibold mt-1.5 text-white">R$ 0,00</strong></div>
-          <div class="card-kpi p-3.5 text-center flex flex-col justify-center min-h-[105px]"><span class="text-xs text-gray-300 font-medium">Ocorrências por avaria</span><strong id="kpi-avaria" class="text-xl xl:text-2xl font-semibold mt-1.5 text-white">R$ 0,00</strong></div>
-          <div class="card-kpi p-3.5 text-center flex flex-col justify-center min-h-[105px]"><span class="text-xs text-gray-300 font-medium">Ocorrências por qualidade/vencido</span><strong id="kpi-vencimento" class="text-xl xl:text-2xl font-semibold mt-1.5 text-white">R$ 0,00</strong></div>
-
-          <div class="card-kpi p-3.5 text-center flex flex-col justify-center min-h-[105px]"><span class="text-xs text-gray-300 font-medium leading-tight">Vlr a descontar transportadora</span><strong id="kpi-transp-total" class="text-xl xl:text-2xl font-semibold mt-1.5 text-white">R$ 0,00</strong></div>
-          <div class="card-kpi p-3.5 text-center flex flex-col justify-center min-h-[105px]"><span class="text-xs text-gray-300 font-medium leading-tight">Vlr faturado para transportadora</span><strong id="kpi-transp-faturado" class="text-xl xl:text-2xl font-semibold mt-1.5 text-white">R$ 0,00</strong></div>
-          <div class="card-kpi p-3.5 text-center flex flex-col justify-center min-h-[105px]"><span class="text-xs text-gray-300 font-medium leading-tight">Vlr pendente de faturamento</span><strong id="kpi-transp-pendente" class="text-xl xl:text-2xl font-semibold mt-1.5 text-white">R$ 0,00</strong></div>
-
-          <div class="card-kpi p-3.5 text-center flex flex-col justify-center min-h-[105px]"><span class="text-xs text-gray-300 font-medium">Vlr erros CD</span><strong id="kpi-erros-cd" class="text-xl xl:text-2xl font-semibold mt-1.5 text-white">R$ 0,00</strong></div>
-          <div class="card-kpi p-3.5 text-center flex flex-col justify-center min-h-[105px]"><span class="text-xs text-gray-300 font-medium">% Erros do CD</span><strong id="kpi-pct-cd" class="text-2xl xl:text-3xl font-semibold mt-1.5 text-white">0,00%</strong></div>
-          <div class="card-kpi p-3.5 text-center flex flex-col justify-center min-h-[105px]"><span class="text-xs text-gray-300 font-medium">% Erros transportadora</span><strong id="kpi-pct-transp" class="text-2xl xl:text-3xl font-semibold mt-1.5 text-white">0,00%</strong></div>
-        </div>
-
-        <div class="lg:col-span-6 flex flex-col gap-4">
-          <div class="card-kpi p-4 flex flex-col justify-between flex-1">
-            <h2 class="text-sm font-medium text-gray-200 mb-1">Tipos de ocorrências</h2>
-            <div class="relative h-64 w-full flex items-center justify-center">
-              <canvas id="grafico-motivos"></canvas>
-              <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pb-6">
-                <span class="text-xs text-gray-400">Total</span>
-                <strong id="rosca-total" class="text-lg font-bold text-white">0</strong>
-              </div>
-            </div>
-          </div>
-
-          <div class="card-kpi p-4">
-            <div class="flex items-center justify-between mb-2">
-              <h2 class="text-sm font-medium text-gray-200">Análises pendentes:</h2>
-              <span id="qtd-pendentes" class="text-xs text-gray-400">0 em análise</span>
-            </div>
-            <div class="overflow-x-auto max-h-36">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr class="border-b border-gray-600 text-gray-300">
-                    <th class="py-1.5 px-2 font-medium">Data</th>
-                    <th class="py-1.5 px-2 font-medium">Motivo</th>
-                    <th class="py-1.5 px-2 font-medium text-center">Qtd.</th>
-                    <th class="py-1.5 px-2 font-medium text-right">Valor Total</th>
-                  </tr>
-                </thead>
-                <tbody id="tabela-pendentes" class="divide-y divide-gray-800 text-gray-200"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    </main>
-
-    <main id="view-placeholder" class="hidden">
-      <div class="card-kpi p-12 text-center">
-        <h2 id="placeholder-titulo" class="text-xl font-bold text-white mb-2">Auditoria</h2>
-        <p class="text-sm text-gray-400 mb-4">Aba conectada à Planilha Mestre.</p>
-        <span id="placeholder-contagem" class="inline-block px-3 py-1 rounded-full bg-gray-800 text-xs text-gray-300 border border-gray-700">0 linhas carregadas</span>
-      </div>
-    </main>
+  <!-- AVISO DE CONEXÃO APPS SCRIPT -->
+  <div id="apiAlert" class="config-banner" style="display:none;">
+    <span id="apiAlertText">Carregando dados da planilha...</span>
+    <button class="btn-clear" onclick="loadAllData()">Recarregar</button>
   </div>
 
-  <footer class="max-w-[1440px] w-full mx-auto mt-4 pt-2 border-t border-gray-800 flex flex-col sm:flex-row items-center justify-between text-[11px] text-gray-400 gap-2">
-    <span>Elaborado por: <strong class="text-gray-300 font-medium">Jobson Melo</strong></span>
-    <div class="flex items-center gap-3">
-      <button onclick="carregarDados()" class="px-2 py-0.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-600 transition">↻ Atualizar</button>
-      <span id="status-conexao">Atualizado em: --/--/---- --:--</span>
+  <!-- ===================================================================== -->
+  <!-- ABA 1: DEVOLUÇÕES                                                     -->
+  <!-- ===================================================================== -->
+  <section id="tab-devolucoes" class="tab-section active">
+    <div class="section-header">
+      <h1>OCORRÊNCIAS DE DEVOLUÇÕES CD 996 AL</h1>
     </div>
+
+    <div class="filters-bar">
+      <div class="filter-item">
+        <label>Período:</label>
+        <input type="date" id="devStart" onchange="renderDevolucoes()" />
+        <span>até</span>
+        <input type="date" id="devEnd" onchange="renderDevolucoes()" />
+      </div>
+      <div class="filter-item">
+        <label>Tipos de ocorrências:</label>
+        <select id="devTipo" onchange="renderDevolucoes()"><option value="">Todos</option></select>
+      </div>
+      <div class="filter-item">
+        <label>Transportadora:</label>
+        <select id="devTransp" onchange="renderDevolucoes()"><option value="">Todos</option></select>
+      </div>
+      <div class="filter-item">
+        <label>Status:</label>
+        <select id="devStatus" onchange="renderDevolucoes()"><option value="">Todos</option></select>
+      </div>
+      <button class="btn-clear" onclick="resetDevFilters()">Limpar Filtros</button>
+    </div>
+
+    <!-- Consolidado Geral -->
+    <div class="split-60-40">
+      <div class="kpi-grid-3">
+        <div class="card kpi-card"><div class="kpi-label">Qtd. de ocorrências</div><div class="kpi-value" id="devKpiQtd">0</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Valor total analisado</div><div class="kpi-value" id="devKpiTotal">R$ 0,00</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Ocorrências por falta</div><div class="kpi-value" id="devKpiFalta">R$ 0,00</div></div>
+
+        <div class="card kpi-card"><div class="kpi-label">Ocorrências por sobra</div><div class="kpi-value" id="devKpiSobra">R$ 0,00</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Ocorrências por avaria</div><div class="kpi-value" id="devKpiAvaria">R$ 0,00</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Ocorrências por qualidade/vencido</div><div class="kpi-value" id="devKpiQualidade">R$ 0,00</div></div>
+
+        <div class="card kpi-card"><div class="kpi-label">Vlr a descontar transportadora</div><div class="kpi-value" id="devKpiDescTransp">R$ 0,00</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Vlr faturado para transportadora</div><div class="kpi-value" id="devKpiFatTransp">R$ 0,00</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Vlr pendente de faturamento</div><div class="kpi-value" id="devKpiPendFat">R$ 0,00</div></div>
+
+        <div class="card kpi-card"><div class="kpi-label">Vlr erros CD</div><div class="kpi-value" id="devKpiErroCd">R$ 0,00</div></div>
+        <div class="card kpi-card"><div class="kpi-label">% Erros do CD</div><div class="kpi-value" id="devKpiPctCd">0,00%</div></div>
+        <div class="card kpi-card"><div class="kpi-label">% Erros transportadora</div><div class="kpi-value" id="devKpiPctTransp">0,00%</div></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card">
+          <div class="panel-title"><span>Tipos de ocorrências</span><span id="devDonutTotal" style="color:var(--accent-cyan);">Total: 0</span></div>
+          <div class="chart-box-sm"><canvas id="chartDevTipos"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="panel-title"><span>Análises pendentes</span><span id="devPendCount" style="color:var(--accent-amber);">0 em análise</span></div>
+          <div class="table-wrap" style="max-height:175px;">
+            <table>
+              <thead><tr><th>Data</th><th>Motivo</th><th class="num">Qtd.</th><th class="num">Valor Total</th></tr></thead>
+              <tbody id="tblDevPendentes"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROLAGEM 2: DETALHE POR MOTORISTA -->
+    <div class="sub-section-divider">
+      <div>
+        <h2>Detalhe por Motorista &amp; Evolução Mensal</h2>
+        <p>Gráficos mensais preparados para transição de ano civil (ex.: Dez/26 → Jan/27)</p>
+      </div>
+      <div class="filter-item">
+        <label>Nome do motorista:</label>
+        <select id="devMotorista" onchange="renderDevolucoes()"><option value="">Todos</option></select>
+      </div>
+    </div>
+
+    <div class="split-50-50">
+      <div class="card">
+        <div class="panel-title">VALORES TOTAL (R$)</div>
+        <div class="chart-box-sm"><canvas id="chartDevMotValor"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="panel-title">QUANTIDADES TOTAL</div>
+        <div class="chart-box-sm"><canvas id="chartDevMotQtd"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>DATA</th>
+              <th>CARGA</th>
+              <th>NOME DO MOTORISTA</th>
+              <th>DESCRIÇÃO</th>
+              <th class="num">QUANTIDADE</th>
+              <th class="num">VLR TOTAL</th>
+            </tr>
+          </thead>
+          <tbody id="tblDevMotoristas"></tbody>
+          <tfoot id="tfootDevMotoristas"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- ROLAGEM 3: DETALHE POR PRODUTO (FATURAR TRANSPORTADORA vs PERDA CD) -->
+    <div class="sub-section-divider">
+      <div>
+        <h2>Detalhe por Produto — Responsabilidade</h2>
+        <p>Separação entre itens cobráveis da transportadora e perda operacional do CD</p>
+      </div>
+      <div class="filter-item">
+        <label>Produto (Código / Descrição):</label>
+        <select id="devProduto" onchange="renderDevolucoes()"><option value="">Todos</option></select>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px;">
+      <div class="panel-title"><span style="color:#fca5a5;">FATURAR TRANSPORTADORA</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>DATA</th><th>MÊS</th><th>MOTIVO DA DEVOLUÇÃO</th><th>RESPONSABILIDADE</th>
+              <th>DESCRIÇÃO</th><th class="num">QUANTIDADE</th><th class="num">VLR TOTAL</th><th>NOME DO MOTORISTA</th>
+            </tr>
+          </thead>
+          <tbody id="tblDevProdTransp"></tbody>
+          <tfoot id="tfootDevProdTransp"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="panel-title"><span style="color:#fcd34d;">PERDA CD</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>DATA</th><th>MÊS</th><th>MOTIVO DA DEVOLUÇÃO</th><th>RESPONSABILIDADE</th>
+              <th>DESCRIÇÃO</th><th class="num">QUANTIDADE</th><th class="num">VLR TOTAL</th><th>NOME DO MOTORISTA</th>
+            </tr>
+          </thead>
+          <tbody id="tblDevProdCd"></tbody>
+          <tfoot id="tfootDevProdCd"></tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- ABA 2: AUDITORIA EXTERNA                                              -->
+  <!-- ===================================================================== -->
+  <section id="tab-externa" class="tab-section">
+    <div class="section-header">
+      <h1>OCORRÊNCIAS AUDITORIA CARGAS DE VENDA EXTERNA</h1>
+    </div>
+
+    <div class="filters-bar">
+      <div class="filter-item">
+        <label>Filial:</label>
+        <select id="extFilial" onchange="renderExterna()"><option value="">Todos</option></select>
+      </div>
+      <div class="filter-item">
+        <label>Período:</label>
+        <input type="date" id="extStart" onchange="renderExterna()" />
+        <span>até</span>
+        <input type="date" id="extEnd" onchange="renderExterna()" />
+      </div>
+      <button class="btn-clear" onclick="resetExtFilters()">Limpar Filtros</button>
+    </div>
+
+    <div class="kpi-grid-4" style="grid-template-columns: repeat(5, 1fr);">
+      <div class="card kpi-card">
+        <div class="kpi-label">Valor total auditado</div>
+        <div class="kpi-value" id="extVlrAuditado">R$ 0</div>
+        <div class="kpi-sub" id="extCargasAudCount">0 cargas auditadas</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">Valor total de divergência</div>
+        <div class="kpi-value" id="extVlrDiv">R$ 0</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">Valor não auditado</div>
+        <div class="kpi-value" id="extVlrNaoAud">R$ 0</div>
+        <div class="kpi-sub" id="extCargasNaoAudCount">0 cargas não auditadas</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">Acuracidade</div>
+        <div class="kpi-value" id="extAcuracidade">100,00%</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">% Erros</div>
+        <div class="kpi-value" id="extPctErros">0,00%</div>
+      </div>
+    </div>
+
+    <div class="split-50-50">
+      <div class="card">
+        <div class="panel-title"><span>Resultado auditoria</span><span id="extDonutTotal" style="color:var(--accent-cyan);">Total: 0</span></div>
+        <div class="chart-box"><canvas id="chartExtResultado"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="panel-title">Cargas com Ocorrências por Auditor</div>
+        <div class="chart-box"><canvas id="chartExtAuditores"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px;">
+      <div class="panel-title">Ranking de Conferentes (Ocorrências)</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome do conferente</th>
+              <th class="num">Qtd_Erros</th>
+              <th class="num">Vlr_Total</th>
+              <th class="num">Participação %</th>
+            </tr>
+          </thead>
+          <tbody id="tblExtConferentes"></tbody>
+          <tfoot id="tfootExtConferentes"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- ROLAGEM: LISTA DE ITENS -->
+    <div class="sub-section-divider">
+      <div>
+        <h2>Lista de Itens com Ocorrência</h2>
+        <p>Detalhamento completo dos produtos divergentes identificados nas cargas de venda externa</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Código do produto</th>
+              <th>Descrição do item</th>
+              <th class="num">Quantidade</th>
+              <th>Nome do conferente</th>
+              <th class="num">Qtd. de Ocorrências</th>
+              <th class="num">Vlr_Total</th>
+            </tr>
+          </thead>
+          <tbody id="tblExtItens"></tbody>
+          <tfoot id="tfootExtItens"></tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- ABA 3: AUDITORIA LOJA (DOCAS)                                         -->
+  <!-- ===================================================================== -->
+  <section id="tab-loja" class="tab-section">
+    <div class="section-header">
+      <h1>OCORRÊNCIAS AUDITORIA EM DOCAS</h1>
+    </div>
+
+    <div class="filters-bar">
+      <div class="filter-item">
+        <label>Filial:</label>
+        <select id="lojaFilial" onchange="renderLoja()"><option value="">Todos</option></select>
+      </div>
+      <div class="filter-item">
+        <label>Bloco:</label>
+        <select id="lojaBloco" onchange="renderLoja()">
+          <option value="">Todos</option>
+          <option value="SECOS">SECOS</option>
+          <option value="HORTIFRUTI">HORTIFRUTI</option>
+          <option value="FRIOS">FRIOS</option>
+        </select>
+      </div>
+      <div class="filter-item">
+        <label>Período:</label>
+        <input type="date" id="lojaStart" onchange="renderLoja()" />
+        <span>até</span>
+        <input type="date" id="lojaEnd" onchange="renderLoja()" />
+      </div>
+      <div class="filter-item">
+        <label>Tipo de expedição:</label>
+        <select id="lojaExpedicao" onchange="renderLoja()"><option value="">Todos</option></select>
+      </div>
+      <button class="btn-clear" onclick="resetLojaFilters()">Limpar Filtros</button>
+    </div>
+
+    <div class="split-50-50">
+      <div class="kpi-grid-2">
+        <div class="card kpi-card"><div class="kpi-label">Paletes auditados no período</div><div class="kpi-value" id="lojaPaletesAud">0</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Paletes com divergências</div><div class="kpi-value" id="lojaPaletesDiv">0</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Volumes auditados no período</div><div class="kpi-value" id="lojaVolAud">0</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Volumes com divergências</div><div class="kpi-value" id="lojaVolDiv">0</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Volumes com divergências (FALTAS)</div><div class="kpi-value" id="lojaVolFaltas">0</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Volumes com divergências (SOBRAS)</div><div class="kpi-value" id="lojaVolSobras">0</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Acuracidade (BRUTA)</div><div class="kpi-value" id="lojaAcBruta">100,00%</div></div>
+        <div class="card kpi-card"><div class="kpi-label">Acuracidade (LÍQUIDA)</div><div class="kpi-value" id="lojaAcLiquida">100,00%</div></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card">
+          <div class="panel-title"><span>Resultado auditoria (Qtd volumes)</span><span id="lojaVolChartTotal" style="color:var(--accent-cyan);">Total: 0</span></div>
+          <div class="chart-box-sm" style="height:185px;"><canvas id="chartLojaVolumes"></canvas></div>
+        </div>
+        <div class="split-50-50" style="margin-bottom:0;gap:14px;">
+          <div class="card">
+            <div class="panel-title"><span>Volumes (Sem Erro vs Erro)</span></div>
+            <div class="chart-box-sm" style="height:175px;"><canvas id="chartLojaVolPizza"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="panel-title"><span>Resultado auditoria (Qtd paletes)</span><span id="lojaPalChartTotal" style="color:var(--accent-cyan);">Total: 0</span></div>
+            <div class="chart-box-sm" style="height:175px;"><canvas id="chartLojaPaletes"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROLAGEM: SUBGRUPOS POR BLOCO -->
+    <div class="sub-section-divider">
+      <div>
+        <h2>Acuracidade por CD — Subgrupos por Bloco</h2>
+        <p>Visão consolidada simultânea de SECOS, HORTIFRUTI e FRIOS</p>
+      </div>
+    </div>
+
+    <div class="grid-3-blocks">
+      <div class="card">
+        <div class="panel-title" style="color:var(--accent-cyan);">BLOCO: SECOS</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Filial</th><th class="num">Vol. Aud.</th><th class="num">Vol. Div.</th><th class="num">Ac. Bruta</th><th class="num">Ac. Líq.</th></tr></thead>
+            <tbody id="tblLojaSecos"></tbody>
+            <tfoot id="tfootLojaSecos"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="panel-title" style="color:var(--accent-green);">BLOCO: HORTIFRUTI</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Filial</th><th class="num">Vol. Aud.</th><th class="num">Vol. Div.</th><th class="num">Ac. Bruta</th><th class="num">Ac. Líq.</th></tr></thead>
+            <tbody id="tblLojaHorti"></tbody>
+            <tfoot id="tfootLojaHorti"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="panel-title" style="color:var(--accent-amber);">BLOCO: FRIOS</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Filial</th><th class="num">Vol. Aud.</th><th class="num">Vol. Div.</th><th class="num">Ac. Bruta</th><th class="num">Ac. Líq.</th></tr></thead>
+            <tbody id="tblLojaFrios"></tbody>
+            <tfoot id="tfootLojaFrios"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- EMBAIXO DE TUDO: DETALHAMENTO POR SEPARADOR / CAUSADOR -->
+    <div class="sub-section-divider">
+      <div>
+        <h2>Detalhamento por Separador / Causador</h2>
+        <p>Consolidado completo por colaborador, valor de erro, volumes e tipo de separação</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap" style="max-height:420px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Filial</th>
+              <th>Separador</th>
+              <th class="num">Valor_Total_Erro</th>
+              <th class="num">Vol_Total</th>
+              <th class="num">Vol_Erro</th>
+              <th class="num">% Vol_Erro</th>
+              <th>Tipo_Sep.</th>
+            </tr>
+          </thead>
+          <tbody id="tblLojaSeparadores"></tbody>
+          <tfoot id="tfootLojaSeparadores"></tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- ABA 4: AUDITORIA AÉREO WMS                                            -->
+  <!-- ===================================================================== -->
+  <section id="tab-aereo" class="tab-section">
+    <div class="section-header">
+      <h1>OCORRÊNCIAS AUDITORIA AÉREO WMS</h1>
+    </div>
+
+    <div class="filters-bar">
+      <div class="filter-item">
+        <label>Filial:</label>
+        <select id="aerFilial" onchange="renderAereo()"><option value="">Todos</option></select>
+      </div>
+      <div class="filter-item">
+        <label>Período:</label>
+        <input type="date" id="aerStart" onchange="renderAereo()" />
+        <span>até</span>
+        <input type="date" id="aerEnd" onchange="renderAereo()" />
+      </div>
+      <button class="btn-clear" onclick="resetAerFilters()">Limpar Filtros</button>
+    </div>
+
+    <div class="split-50-50">
+      <div>
+        <div class="kpi-grid-3" style="margin-bottom:12px;">
+          <div class="card kpi-card"><div class="kpi-label">Ruas auditadas no período</div><div class="kpi-value" id="aerRuas">0</div></div>
+          <div class="card kpi-card"><div class="kpi-label">Endereços auditados no período</div><div class="kpi-value" id="aerEndAud">0</div></div>
+          <div class="card kpi-card"><div class="kpi-label">Endereços com divergências</div><div class="kpi-value" id="aerEndDiv">0</div></div>
+        </div>
+        <div class="kpi-grid-2" style="margin-bottom:14px;">
+          <div class="card kpi-card"><div class="kpi-label">Acuracidade</div><div class="kpi-value" id="aerAcuracidade">100,00%</div></div>
+          <div class="card kpi-card"><div class="kpi-label">Endereços não conformes</div><div class="kpi-value" id="aerNaoConf">0,00%</div></div>
+        </div>
+
+        <div class="card">
+          <div class="panel-title">Resumo por Filial (CD)</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Filial</th>
+                  <th class="num">Qtd. Ruas Aud.</th>
+                  <th class="num">End. Aud.</th>
+                  <th class="num">End. c/ divergência</th>
+                  <th class="num">% Acuracidade</th>
+                  <th class="num">% End. Ñ Conf.</th>
+                </tr>
+              </thead>
+              <tbody id="tblAerFiliais"></tbody>
+              <tfoot id="tfootAerFiliais"></tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="panel-title"><span>Resultado auditoria (Qtd Endereços)</span><span id="aerDonutTotal" style="color:var(--accent-cyan);">Total: 0</span></div>
+        <div class="chart-box" style="height:340px;"><canvas id="chartAerResultado"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ROLAGEM: EVOLUÇÃO MENSAL DOS CDs EM GRÁFICO DE LINHA -->
+    <div class="sub-section-divider">
+      <div>
+        <h2>Evolução Mensal por CD (Gráfico de Linha)</h2>
+        <p>Acompanhamento de % Acuracidade e % Endereços Não Conformes por CD ao longo dos meses</p>
+      </div>
+    </div>
+
+    <div class="split-50-50">
+      <div class="card">
+        <div class="panel-title">% Acuracidade Mensal por CD</div>
+        <div class="chart-box"><canvas id="chartAerLinhaAc"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="panel-title">% Endereços Não Conformes Mensal por CD</div>
+        <div class="chart-box"><canvas id="chartAerLinhaNConf"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer-bar">
+    <span>Elaborado por: Jobson Melo — Prevenção de Perdas</span>
+    <span>CD 996 AL — Painel de Controle Operacional</span>
   </footer>
 
   <script>
-    let bancoDados = {};
-    let chartInstance = null;
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwcCYPG2D1hHaFN35YXKSkdY1UqOH9vjW9VZik2sIwzyRu8g_VfejcP_upO1n-zHVOFEw/exec';
 
-    function formatarMoeda(v) { return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
-    function formatarPct(v) { return Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%'; }
+    let RAW = {
+      formDevolucao: [],
+      baseDevolucao: [],
+      formAudExterna: [],
+      baseCargasExterna: [],
+      formAudLoja: [],
+      formAudAereo: []
+    };
 
-    function parseValor(val) {
-      if (typeof val === 'number') return val;
-      if (val === null || val === undefined || val === '') return 0;
-      let s = String(val).replace('R$', '').trim();
-      if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
-      return parseFloat(s) || 0;
+    const CHARTS = {};
+    const MESES_PT = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    const MESES_CURTO = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+
+    function parseNum(v) {
+      if (typeof v === 'number') return isNaN(v) ? 0 : v;
+      if (!v) return 0;
+      const s = String(v).replace(/R\$/g, '').replace(/\s/g, '').replace(/\./g, '').replace(',', '.');
+      const n = parseFloat(s);
+      return isNaN(n) ? 0 : n;
     }
 
-    function parseDataISO(val) {
-      if (!val) return null;
-      let s = String(val).trim();
-      if (s.includes('T')) return s.split('T')[0];
-      if (s.includes('/')) {
-        let p = s.split(' ')[0].split('/');
-        if (p.length === 3) return `${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`;
-      }
-      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-      return null;
+    function fmtBRL(v, dec = 2) {
+      return (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: dec, maximumFractionDigits: dec });
     }
 
-    function formatarDataBR(val) {
-      let iso = parseDataISO(val);
+    function fmtInt(v) {
+      return Math.round(v || 0).toLocaleString('pt-BR');
+    }
+
+    function fmtPct(v) {
+      return (v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+    }
+
+    function parseDateISO(val) {
+      if (!val) return '';
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+      return '';
+    }
+
+    function fmtDateBR(iso) {
       if (!iso) return '-';
-      let p = iso.split('-');
-      return `${p[2]}/${p[1]}/${p[0]}`;
+      const p = iso.split('-');
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
     }
 
-    function norm(txt) { return String(txt || "").trim().toUpperCase(); }
-
-    function toggleDropdownMotivo() { document.getElementById('menu-motivos').classList.toggle('hidden'); }
-
-    document.addEventListener('click', function(e) {
-      const menu = document.getElementById('menu-motivos');
-      const btn = document.getElementById('btn-dropdown-motivo');
-      if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) menu.classList.add('hidden');
-    });
-
-    function atualizarLabelMotivos() {
-      const checks = [...document.querySelectorAll('.chk-motivo:checked')];
-      const label = document.getElementById('label-motivos-selecionados');
-      if (checks.length === 0) label.textContent = "Todos";
-      else if (checks.length === 1) label.textContent = checks[0].value;
-      else label.textContent = `${checks.length} selecionados`;
+    function normStr(v) {
+      return String(v || '').trim();
     }
 
-    async function carregarDados() {
-      const statusEl = document.getElementById('status-conexao');
-      statusEl.textContent = "Sincronizando dados...";
+    function normalizeKey(str) {
+      return String(str || '')
+        .normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    function getField(obj, candidates) {
+      for (const c of candidates) {
+        if (obj[c] !== undefined && obj[c] !== null && obj[c] !== '') return obj[c];
+      }
+      const keys = Object.keys(obj);
+      for (const c of candidates) {
+        const cn = normalizeKey(c);
+        const found = keys.find(k => normalizeKey(k) === cn);
+        if (found && obj[found] !== undefined && obj[found] !== null && obj[found] !== '') return obj[found];
+      }
+      for (const c of candidates) {
+        const cn = normalizeKey(c);
+        if (cn.length >= 6) {
+          const found = keys.find(k => normalizeKey(k).includes(cn) || cn.includes(normalizeKey(k)));
+          if (found && obj[found] !== undefined && obj[found] !== null && obj[found] !== '') return obj[found];
+        }
+      }
+      return '';
+    }
+
+    function monthIndexFromName(mName) {
+      const s = normStr(mName).toLowerCase();
+      const idx = MESES_PT.findIndex(m => m.toLowerCase().startsWith(s.slice(0, 3)));
+      return idx >= 0 ? idx + 1 : 0;
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    if (typeof ChartDataLabels !== 'undefined') {
+      Chart.register(ChartDataLabels);
+    }
+
+
+
+    function renderChart(id, config) {
+      if (CHARTS[id]) CHARTS[id].destroy();
+      const ctx = document.getElementById(id);
+      if (!ctx) return;
+      CHARTS[id] = new Chart(ctx, config);
+    }
+
+    function populateSelect(selectId, values) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const current = sel.value;
+      const unique = [...new Set(values.map(v => normStr(v)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      sel.innerHTML = '<option value="">Todos</option>' + unique.map(v => `<option value="${v}">${v}</option>`).join('');
+      if (unique.includes(current)) sel.value = current;
+    }
+
+    // =========================================================================
+    // CARREGAMENTO INICIAL
+    // =========================================================================
+    async function loadAllData() {
+      const alertBox = document.getElementById('apiAlert');
+      const alertText = document.getElementById('apiAlertText');
+      const btnTop = document.getElementById('btnRefreshTop');
+      if (btnTop) { btnTop.disabled = true; btnTop.innerHTML = '&#x21bb; Atualizando...'; }
+      alertBox.style.display = 'flex';
+      alertText.textContent = 'Sincronizando dados com a Planilha Mestre...';
+
       try {
-        const resp = await fetch(API_URL);
-        if (!resp.ok) throw new Error("HTTP " + resp.status);
-        bancoDados = await resp.json();
-        const agora = new Date();
-        statusEl.innerHTML = `Atualizado em: <span class="underline text-gray-200">${agora.toLocaleDateString('pt-BR')} ${agora.toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'})}</span>`;
-        popularSelects();
-        aplicarFiltros();
-        atualizarTabelaPendentes();
+        const cacheBuster = (APPS_SCRIPT_URL.includes('?') ? '&' : '?') + 't=' + Date.now();
+        const res = await fetch(APPS_SCRIPT_URL + cacheBuster, { method: 'GET', redirect: 'follow' });
+        const text = await res.text();
+        let json;
+        try {
+          json = JSON.parse(text);
+        } catch (e) {
+          throw new Error('O Apps Script não retornou JSON válido. Verifique se a implantação está publicada como "Qualquer pessoa".');
+        }
+        if (json.status !== 'ok') throw new Error(json.message || 'Erro ao ler planilha');
+
+        alertBox.style.display = 'none';
+        RAW = json.data || {};
+        RAW.formDevolucao = RAW.formDevolucao || [];
+        RAW.baseDevolucao = RAW.baseDevolucao || [];
+        RAW.formAudExterna = RAW.formAudExterna || [];
+        RAW.baseCargasExterna = RAW.baseCargasExterna || [];
+        RAW.formAudLoja = RAW.formAudLoja || [];
+        RAW.formAudAereo = RAW.formAudAereo || RAW.formAereo || RAW.auditoriaAereo || [];
+
+        document.getElementById('lastUpdateText').innerHTML = 'Atualizado em: <strong>' + (json.updatedAt || new Date().toLocaleString('pt-BR')) + '</strong>';
+
+        initFilters();
+        renderDevolucoes();
+        renderExterna();
+        renderLoja();
+        renderAereo();
       } catch (err) {
-        statusEl.innerHTML = '<span class="text-red-400">✖ Erro ao conectar com a Planilha Mestre.</span>';
+        alertBox.style.display = 'flex';
+        alertText.textContent = 'Aviso de conexão: ' + err.message;
+      } finally {
+        if (btnTop) { btnTop.disabled = false; btnTop.innerHTML = '&#x21bb; Atualizar'; }
       }
     }
 
-    function popularSelects() {
-      const dados = bancoDados["Form_Devolucao"] || [];
+    function initFilters() {
+      populateSelect('devTipo', RAW.formDevolucao.map(r => getField(r, ['Tipo de ocorrência:', 'Motivo da devolução:', 'Tipo de ocorrência'])));
+      populateSelect('devTransp', RAW.formDevolucao.map(r => getField(r, ['Transportadora:', 'Transportadora'])));
+      populateSelect('devStatus', RAW.formDevolucao.map(r => getField(r, ['Status:', 'Status'])));
+      populateSelect('devMotorista', RAW.formDevolucao.map(r => getField(r, ['Nome do motorista:', 'Motorista:'])));
+      populateSelect('devProduto', RAW.formDevolucao.map(r => {
+        const cod = normStr(getField(r, ['Código do produto:', 'Código:']));
+        const desc = normStr(getField(r, ['Descrição:', 'Descrição do item:']));
+        return cod && desc ? `${cod} - ${desc}` : (desc || cod);
+      }));
+      populateSelect('devMotivoSis', RAW.baseDevolucao.map(r => getField(r, ['MONTIVO', 'MOTIVO'])));
 
-      const menuMotivo = document.getElementById('menu-motivos');
-      const motivos = [...new Set(dados.map(r => String(r["MOTIVO DA DEVOLUÇÃO:"] || "").trim()).filter(Boolean))].sort();
-      menuMotivo.innerHTML = '';
-      motivos.forEach(m => {
-        const lbl = document.createElement('label');
-        lbl.className = "flex items-center gap-2 px-2 py-1 rounded hover:bg-gray-800 cursor-pointer text-xs text-gray-200";
-        lbl.innerHTML = `<input type="checkbox" value="${m}" class="chk-motivo accent-red-600" onchange="atualizarLabelMotivos(); aplicarFiltros();"> <span>${m}</span>`;
-        menuMotivo.appendChild(lbl);
+      populateSelect('extFilial', RAW.formAudExterna.map(r => getField(r, ['Filial:', 'Filial'])));
+
+      populateSelect('lojaFilial', RAW.formAudLoja.map(r => getField(r, ['Filial:', 'Filial'])));
+      populateSelect('lojaExpedicao', RAW.formAudLoja.map(r => getField(r, ['Tipo de expedição:', 'Tipo de expedição'])));
+
+      populateSelect('aerFilial', RAW.formAudAereo.map(r => getField(r, ['Filial:', 'Filial', 'CD', 'Unidade'])));
+    }
+
+    // =========================================================================
+    // 1. RENDER DEVOLUÇÕES + CONCILIAÇÃO + MOTORISTAS + PRODUTOS
+    // =========================================================================
+    function resetDevFilters() {
+      ['devStart','devEnd','devTipo','devTransp','devStatus','devMotorista','devProduto','devMotivoSis','devBuscaCarga'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
       });
-
-      const selTransp = document.getElementById('filtro-transportadora');
-      const transps = [...new Set(dados.map(r => String(r["NOME DA TRANSPORTADORA:"] || "").trim()).filter(Boolean))].sort();
-      selTransp.innerHTML = '<option value="TODOS">Todos</option>';
-      transps.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; selTransp.appendChild(o); });
-
-      const selStatus = document.getElementById('filtro-status');
-      const statusList = [...new Set(dados.map(r => norm(r["STATUS"])).filter(Boolean))].sort();
-      selStatus.innerHTML = '<option value="TODOS">Todos</option>';
-      statusList.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; selStatus.appendChild(o); });
-      if (statusList.includes("FINALIZADO")) selStatus.value = "FINALIZADO";
-
-      const datasValidas = dados.map(r => parseDataISO(r["DATA:"])).filter(Boolean).sort();
-      if (datasValidas.length > 0) {
-        document.getElementById('filtro-data-ini').value = datasValidas[0];
-        document.getElementById('filtro-data-fim').value = datasValidas[datasValidas.length - 1];
-      }
+      renderDevolucoes();
     }
 
-    function limparFiltros() {
-      const dados = bancoDados["Form_Devolucao"] || [];
-      const datasValidas = dados.map(r => parseDataISO(r["DATA:"])).filter(Boolean).sort();
-      document.getElementById('filtro-data-ini').value = datasValidas[0] || '';
-      document.getElementById('filtro-data-fim').value = datasValidas[datasValidas.length - 1] || '';
-      document.querySelectorAll('.chk-motivo').forEach(c => c.checked = false);
-      atualizarLabelMotivos();
-      document.getElementById('filtro-transportadora').value = 'TODOS';
-      document.getElementById('filtro-status').value = 'FINALIZADO';
-      aplicarFiltros();
-    }
+    function renderDevolucoes() {
+      const fStart = document.getElementById('devStart').value;
+      const fEnd = document.getElementById('devEnd').value;
+      const fTipo = document.getElementById('devTipo').value;
+      const fTransp = document.getElementById('devTransp').value;
+      const fStatus = document.getElementById('devStatus').value;
+      const fMot = document.getElementById('devMotorista').value;
+      const fProd = document.getElementById('devProduto').value;
 
-    function aplicarFiltros() {
-      const dados = bancoDados["Form_Devolucao"] || [];
-      const dataIni = document.getElementById('filtro-data-ini').value;
-      const dataFim = document.getElementById('filtro-data-fim').value;
-      const motivosSelecionados = [...document.querySelectorAll('.chk-motivo:checked')].map(c => norm(c.value));
-      const transpSel = norm(document.getElementById('filtro-transportadora').value);
-      const statusSel = norm(document.getElementById('filtro-status').value);
-
-      const filtrados = dados.filter(row => {
-        const st = norm(row["STATUS"]);
-        const mot = norm(row["MOTIVO DA DEVOLUÇÃO:"]);
-        const trp = norm(row["NOME DA TRANSPORTADORA:"]);
-        const dtISO = parseDataISO(row["DATA:"]);
-
-        if (!dtISO) return false;
-        if (statusSel !== "TODOS" && st !== statusSel) return false;
-        if (motivosSelecionados.length > 0 && !motivosSelecionados.includes(mot)) return false;
-        if (transpSel !== "TODOS" && trp !== transpSel) return false;
-        if (dataIni && dtISO < dataIni) return false;
-        if (dataFim && dtISO > dataFim) return false;
+      const rows = RAW.formDevolucao.filter(r => {
+        const dt = parseDateISO(getField(r, ['Data:', 'Data da devolução:', 'Carimbo de data/hora']));
+        if (fStart && dt && dt < fStart) return false;
+        if (fEnd && dt && dt > fEnd) return false;
+        if (fTipo && normStr(getField(r, ['Tipo de ocorrência:', 'Motivo da devolução:'])) !== fTipo) return false;
+        if (fTransp && normStr(getField(r, ['Transportadora:', 'Transportadora'])) !== fTransp) return false;
+        if (fStatus && normStr(getField(r, ['Status:', 'Status'])) !== fStatus) return false;
         return true;
       });
-      atualizarDashboard(filtrados);
-    }
 
-    function atualizarDashboard(linhas) {
-      let qtdTotal = linhas.length, vlrTotal = 0;
-      let vlrFalta = 0, qtdFalta = 0, vlrSobra = 0, qtdSobra = 0, vlrAvaria = 0, qtdAvaria = 0, vlrVenc = 0, qtdVenc = 0;
-      let vlrTranspTotal = 0, vlrTranspFat = 0, vlrTranspPend = 0;
+      let vlrTotal = 0, vlrFalta = 0, vlrSobra = 0, vlrAvaria = 0, vlrQual = 0;
+      let vlrDescTransp = 0, vlrFatTransp = 0, vlrPendFat = 0, vlrErroCd = 0;
+      const tipoCounts = {};
+      const pendentes = [];
 
-      linhas.forEach(r => {
-        const valor = parseValor(r["VALOR TOTAL"]);
-        const motivo = norm(r["MOTIVO DA DEVOLUÇÃO:"]);
-        const resp = norm(r["RESPONSABILIDADE"]);
-        const nfFat = String(r["NÚMERO DA NOTA FISCAL FATURADA:"] || "").trim();
-        vlrTotal += valor;
+      rows.forEach(r => {
+        const vlr = parseNum(getField(r, ['Valor total:', 'Valor Total:', 'Valor:']));
+        const qtd = parseNum(getField(r, ['Quantidade:', 'Qtd:']));
+        const tipo = normStr(getField(r, ['Tipo de ocorrência:', 'Motivo da devolução:'])) || 'Outros';
+        const resp = normStr(getField(r, ['Responsabilidade:', 'Responsabilidade'])).toUpperCase();
+        const status = normStr(getField(r, ['Status:', 'Status'])).toUpperCase();
+        const dt = parseDateISO(getField(r, ['Data:', 'Data da devolução:', 'Carimbo de data/hora']));
 
-        if (motivo === "FALTA") { vlrFalta += valor; qtdFalta++; }
-        else if (motivo === "SOBRA") { vlrSobra += valor; qtdSobra++; }
-        else if (motivo === "AVARIA") { vlrAvaria += valor; qtdAvaria++; }
-        else if (motivo.includes("VENCIMENTO") || motivo.includes("QUALIDADE") || motivo.includes("VENCIDO")) { vlrVenc += valor; qtdVenc++; }
+        vlrTotal += vlr;
+        const tUp = tipo.toUpperCase();
+        if (tUp.includes('FALTA')) vlrFalta += vlr;
+        else if (tUp.includes('SOBRA')) vlrSobra += vlr;
+        else if (tUp.includes('AVARIA')) vlrAvaria += vlr;
+        else if (tUp.includes('QUALIDADE') || tUp.includes('VENCID')) vlrQual += vlr;
 
-        if (resp === "FATURAR TRANSPORTADORA") {
-          vlrTranspTotal += valor;
-          if (nfFat === "" || nfFat === "0") vlrTranspPend += valor;
-          else vlrTranspFat += valor;
+        tipoCounts[tipo] = (tipoCounts[tipo] || 0) + 1;
+
+        if (resp.includes('TRANSPORTADORA')) {
+          vlrDescTransp += vlr;
+          if (status.includes('FATURAD')) vlrFatTransp += vlr;
+          else vlrPendFat += vlr;
+        } else if (resp.includes('CD') || resp.includes('PERDA')) {
+          vlrErroCd += vlr;
+        }
+
+        if (status.includes('ANÁLISE') || status.includes('ANALISE') || status.includes('PENDENTE')) {
+          pendentes.push({ dt, tipo, qtd, vlr });
         }
       });
 
-      const vlrErrosCD = Math.max(0, vlrTotal - vlrTranspTotal);
-      const pctCD = vlrTotal > 0 ? (vlrErrosCD / vlrTotal) * 100 : 0;
-      const pctTransp = vlrTotal > 0 ? (vlrTranspTotal / vlrTotal) * 100 : 0;
+      document.getElementById('devKpiQtd').textContent = fmtInt(rows.length);
+      document.getElementById('devKpiTotal').textContent = fmtBRL(vlrTotal);
+      document.getElementById('devKpiFalta').textContent = fmtBRL(vlrFalta);
+      document.getElementById('devKpiSobra').textContent = fmtBRL(vlrSobra);
+      document.getElementById('devKpiAvaria').textContent = fmtBRL(vlrAvaria);
+      document.getElementById('devKpiQualidade').textContent = fmtBRL(vlrQual);
+      document.getElementById('devKpiDescTransp').textContent = fmtBRL(vlrDescTransp);
+      document.getElementById('devKpiFatTransp').textContent = fmtBRL(vlrFatTransp);
+      document.getElementById('devKpiPendFat').textContent = fmtBRL(vlrPendFat);
+      document.getElementById('devKpiErroCd').textContent = fmtBRL(vlrErroCd);
+      document.getElementById('devKpiPctCd').textContent = fmtPct(vlrTotal > 0 ? (vlrErroCd / vlrTotal) * 100 : 0);
+      document.getElementById('devKpiPctTransp').textContent = fmtPct(vlrTotal > 0 ? (vlrDescTransp / vlrTotal) * 100 : 0);
 
-      document.getElementById('kpi-qtd').textContent = qtdTotal.toLocaleString('pt-BR');
-      document.getElementById('kpi-total').textContent = formatarMoeda(vlrTotal);
-      document.getElementById('kpi-falta').textContent = formatarMoeda(vlrFalta);
-      document.getElementById('kpi-sobra').textContent = formatarMoeda(vlrSobra);
-      document.getElementById('kpi-avaria').textContent = formatarMoeda(vlrAvaria);
-      document.getElementById('kpi-vencimento').textContent = formatarMoeda(vlrVenc);
-      document.getElementById('kpi-transp-total').textContent = formatarMoeda(vlrTranspTotal);
-      document.getElementById('kpi-transp-faturado').textContent = formatarMoeda(vlrTranspFat);
-      document.getElementById('kpi-transp-pendente').textContent = formatarMoeda(vlrTranspPend);
-      document.getElementById('kpi-erros-cd').textContent = formatarMoeda(vlrErrosCD);
-      document.getElementById('kpi-pct-cd').textContent = formatarPct(pctCD);
-      document.getElementById('kpi-pct-transp').textContent = formatarPct(pctTransp);
-      document.getElementById('rosca-total').textContent = qtdTotal.toLocaleString('pt-BR');
-
-      const ctx = document.getElementById('grafico-motivos').getContext('2d');
-      if (chartInstance) chartInstance.destroy();
-      const total = qtdFalta + qtdSobra + qtdAvaria + qtdVenc;
-      const pct = (v) => total > 0 ? ((v / total) * 100).toFixed(2).replace('.', ',') + '%' : '0%';
-      chartInstance = new Chart(ctx, {
+      const tLabels = Object.keys(tipoCounts);
+      const tVals = Object.values(tipoCounts);
+      document.getElementById('devDonutTotal').textContent = 'Total: ' + fmtInt(rows.length);
+      renderChart('chartDevTipos', {
         type: 'doughnut',
         data: {
-          labels: [`Faltas (${pct(qtdFalta)})`, `Sobras (${pct(qtdSobra)})`, `Avarias (${pct(qtdAvaria)})`, `Qualidade/Vencimento (${pct(qtdVenc)})`],
-          datasets: [{
-            data: [qtdFalta, qtdSobra, qtdAvaria, qtdVenc],
-            backgroundColor: ['#0d6efd', '#e63946', '#ff9f1c', '#6c757d'],
-            borderColor: '#1b1d20',
-            borderWidth: 2,
-            hoverOffset: 8
-          }]
+          labels: tLabels.map(l => l.length > 26 ? l.slice(0, 24) + '…' : l),
+          datasets: [{ data: tVals, backgroundColor: ['#0077c8', '#e11d24', '#f59e0b', '#10b981', '#8b5cf6', '#64748b'], borderWidth: 1.5, borderColor: '#181b20' }]
         },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '62%',
-          onHover: (event, elements) => {
-            event.native.target.style.cursor = elements.length ? 'pointer' : 'default';
-          },
-          onClick: (event, elements) => {
-            if (!elements.length) return;
-            const index = elements[0].index;
-            const mapaFatias = ['FALTA', 'SOBRA', 'AVARIA', 'VENCIMENTO'];
-            const termoAlvo = mapaFatias[index];
-
-            const checkboxes = [...document.querySelectorAll('.chk-motivo')];
-            const alvo = checkboxes.find(c => norm(c.value).includes(termoAlvo) || (termoAlvo === 'VENCIMENTO' && norm(c.value).includes('QUALIDADE')));
-
-            if (alvo) {
-              const jaEstavaSozinho = alvo.checked && checkboxes.filter(c => c.checked).length === 1;
-              checkboxes.forEach(c => c.checked = false);
-              if (!jaEstavaSozinho) alvo.checked = true;
-              atualizarLabelMotivos();
-              aplicarFiltros();
-            }
-          },
+          responsive: true, maintainAspectRatio: false, cutout: '52%',
+          layout: { padding: 10 },
           plugins: {
-            legend: { position: 'bottom', labels: { color: '#e5e7eb', usePointStyle: true, pointStyle: 'circle', font: { size: 11 } } }
+            legend: { position: 'right', labels: { color: '#d1d5db', font: { size: 10 }, boxWidth: 14, padding: 8 } },
+            datalabels: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const fullLabel = tLabels[ctx.dataIndex] || ctx.label;
+                  const sum = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                  const pct = sum > 0 ? ((ctx.parsed / sum) * 100).toFixed(2).replace('.', ',') : '0,00';
+                  return ` ${fullLabel}: ${fmtInt(ctx.parsed)} (${pct}%)`;
+                }
+              }
+            }
           }
         }
       });
+
+      document.getElementById('devPendCount').textContent = `${pendentes.length} em análise`;
+      document.getElementById('tblDevPendentes').innerHTML = pendentes.slice(0, 30).map(p =>
+        `<tr><td>${fmtDateBR(p.dt)}</td><td>${p.tipo}</td><td class="num">${fmtInt(p.qtd)}</td><td class="num">${fmtBRL(p.vlr)}</td></tr>`
+      ).join('') || '<tr><td colspan="4" style="text-align:center;color:#6b7280;">Nenhuma análise pendente no recorte</td></tr>';
+
+      // --- DETALHE POR MOTORISTA ---
+      const motRows = rows.filter(r => !fMot || normStr(getField(r, ['Nome do motorista:', 'Motorista:'])) === fMot);
+      const monthlyMap = {};
+      const yearsSet = new Set();
+
+      motRows.forEach(r => {
+        const dt = parseDateISO(getField(r, ['Data:', 'Data da devolução:', 'Carimbo de data/hora']));
+        if (!dt) return;
+        const ym = dt.slice(0, 7);
+        const yr = dt.slice(0, 4);
+        yearsSet.add(yr);
+        if (!monthlyMap[ym]) monthlyMap[ym] = { ym, yr, m: parseInt(dt.slice(5, 7), 10), vlr: 0, qtd: 0 };
+        monthlyMap[ym].vlr += parseNum(getField(r, ['Valor total:', 'Valor Total:']));
+        monthlyMap[ym].qtd += 1;
+      });
+
+      const multiYear = yearsSet.size > 1;
+      const sortedMonths = Object.values(monthlyMap).sort((a, b) => a.ym.localeCompare(b.ym));
+      const mLabels = sortedMonths.map(item => multiYear ? `${MESES_CURTO[item.m - 1]}/${item.yr.slice(2)}` : MESES_PT[item.m - 1]);
+
+      renderChart('chartDevMotValor', {
+        type: 'line',
+        data: {
+          labels: mLabels,
+          datasets: [{
+            label: 'Valor Total (R$)',
+            data: sortedMonths.map(x => x.vlr),
+            borderColor: '#0095ff', backgroundColor: 'rgba(0,149,255,0.15)',
+            tension: 0.25, pointRadius: 4, fill: true
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, layout: { padding: { top: 24, right: 16, left: 8 } },
+          plugins: {
+            legend: { display: false },
+            datalabels: {
+              color: '#f3f4f6', align: 'top', offset: 4, font: { weight: 'bold', size: 10 },
+              formatter: (val) => val > 0 ? fmtBRL(val, 0) : ''
+            }
+          },
+          scales: { x: { ticks: { color: '#d1d5db' }, grid: { color: '#232730' } }, y: { grace: '15%', ticks: { color: '#9ca3af' }, grid: { color: '#232730' } } }
+        }
+      });
+
+      renderChart('chartDevMotQtd', {
+        type: 'line',
+        data: {
+          labels: mLabels,
+          datasets: [{
+            label: 'Ocorrências',
+            data: sortedMonths.map(x => x.qtd),
+            borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.15)',
+            tension: 0.25, pointRadius: 4, fill: true
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, layout: { padding: { top: 24, right: 16, left: 8 } },
+          plugins: {
+            legend: { display: false },
+            datalabels: {
+              color: '#f3f4f6', align: 'top', offset: 4, font: { weight: 'bold', size: 11 },
+              formatter: (val) => val > 0 ? fmtInt(val) : ''
+            }
+          },
+          scales: { x: { ticks: { color: '#d1d5db' }, grid: { color: '#232730' } }, y: { grace: '15%', ticks: { color: '#9ca3af' }, grid: { color: '#232730' } } }
+        }
+      });
+
+      let motQtdSum = 0, motVlrSum = 0;
+      document.getElementById('tblDevMotoristas').innerHTML = motRows.map(r => {
+        const dt = parseDateISO(getField(r, ['Data:', 'Data da devolução:', 'Carimbo de data/hora']));
+        const carga = normStr(getField(r, ['Nº DA CARGA:', 'Número da carga:', 'CARGA']));
+        const mot = normStr(getField(r, ['Nome do motorista:', 'Motorista:']));
+        const desc = normStr(getField(r, ['Descrição:', 'Descrição do item:']));
+        const qtd = parseNum(getField(r, ['Quantidade:', 'Qtd:']));
+        const vlr = parseNum(getField(r, ['Valor total:', 'Valor Total:']));
+        motQtdSum += qtd; motVlrSum += vlr;
+        return `<tr><td>${fmtDateBR(dt)}</td><td>${carga}</td><td>${mot}</td><td>${desc}</td><td class="num">${fmtInt(qtd)}</td><td class="num">${fmtBRL(vlr)}</td></tr>`;
+      }).join('');
+      document.getElementById('tfootDevMotoristas').innerHTML = `<tr><td colspan="4">Total</td><td class="num">${fmtInt(motQtdSum)}</td><td class="num">${fmtBRL(motVlrSum)}</td></tr>`;
+
+      // --- DETALHE POR PRODUTO ---
+      const prodRows = rows.filter(r => {
+        if (!fProd) return true;
+        const cod = normStr(getField(r, ['Código do produto:', 'Código:']));
+        const desc = normStr(getField(r, ['Descrição:', 'Descrição do item:']));
+        const full = cod && desc ? `${cod} - ${desc}` : (desc || cod);
+        return full === fProd;
+      });
+
+      const transpList = [], cdList = [];
+      let tQtd = 0, tVlr = 0, cQtd = 0, cVlr = 0;
+
+      prodRows.forEach(r => {
+        const dt = parseDateISO(getField(r, ['Data:', 'Data da devolução:', 'Carimbo de data/hora']));
+        const mIdx = dt ? parseInt(dt.slice(5, 7), 10) : 0;
+        const mes = mIdx ? MESES_PT[mIdx - 1].toUpperCase() : normStr(getField(r, ['Mês'])).toUpperCase();
+        const motDev = normStr(getField(r, ['Tipo de ocorrência:', 'Motivo da devolução:']));
+        const resp = normStr(getField(r, ['Responsabilidade:'])).toUpperCase();
+        const desc = normStr(getField(r, ['Descrição:', 'Descrição do item:']));
+        const qtd = parseNum(getField(r, ['Quantidade:', 'Qtd:']));
+        const vlr = parseNum(getField(r, ['Valor total:', 'Valor Total:']));
+        const motorista = normStr(getField(r, ['Nome do motorista:', 'Motorista:']));
+
+        const trHtml = `<tr><td>${fmtDateBR(dt)}</td><td>${mes}</td><td>${motDev}</td><td>${resp}</td><td>${desc}</td><td class="num">${fmtInt(qtd)}</td><td class="num">${fmtBRL(vlr)}</td><td>${motorista}</td></tr>`;
+        if (resp.includes('TRANSPORTADORA')) {
+          transpList.push(trHtml); tQtd += qtd; tVlr += vlr;
+        } else if (resp.includes('CD') || resp.includes('PERDA')) {
+          cdList.push(trHtml); cQtd += qtd; cVlr += vlr;
+        }
+      });
+
+      document.getElementById('tblDevProdTransp').innerHTML = transpList.join('') || '<tr><td colspan="8" style="text-align:center;color:#6b7280;">Sem registros para transportadora</td></tr>';
+      document.getElementById('tfootDevProdTransp').innerHTML = `<tr><td colspan="5">Total</td><td class="num">${fmtInt(tQtd)}</td><td class="num">${fmtBRL(tVlr)}</td><td></td></tr>`;
+
+      document.getElementById('tblDevProdCd').innerHTML = cdList.join('') || '<tr><td colspan="8" style="text-align:center;color:#6b7280;">Sem registros de perda CD</td></tr>';
+      document.getElementById('tfootDevProdCd').innerHTML = `<tr><td colspan="5">Total</td><td class="num">${fmtInt(cQtd)}</td><td class="num">${fmtBRL(cVlr)}</td><td></td></tr>`;
     }
 
-    function atualizarTabelaPendentes() {
-      const dados = bancoDados["Form_Devolucao"] || [];
-      const pendentes = dados.filter(r => norm(r["STATUS"]) === "EM ANÁLISE");
-      document.getElementById('qtd-pendentes').textContent = `${pendentes.length} em análise`;
-      const tbody = document.getElementById('tabela-pendentes');
-      tbody.innerHTML = '';
-      pendentes.slice().reverse().forEach(r => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `<td class="py-1.5 px-2 whitespace-nowrap">${formatarDataBR(r["DATA:"])}</td><td class="py-1.5 px-2">${r["MOTIVO DA DEVOLUÇÃO:"] || '-'}</td><td class="py-1.5 px-2 text-center">${r["QUANTIDADE:"] || '1'}</td><td class="py-1.5 px-2 text-right font-medium">${formatarMoeda(parseValor(r["VALOR TOTAL"]))}</td>`;
-        tbody.appendChild(tr);
+    // =========================================================================
+    // 2. RENDER AUDITORIA EXTERNA
+    // =========================================================================
+    function resetExtFilters() {
+      ['extFilial','extStart','extEnd'].forEach(id => document.getElementById(id).value = '');
+      renderExterna();
+    }
+
+    function renderExterna() {
+      const fFilial = document.getElementById('extFilial').value;
+      const fStart = document.getElementById('extStart').value;
+      const fEnd = document.getElementById('extEnd').value;
+
+      const rows = RAW.formAudExterna.filter(r => {
+        const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora']));
+        if (fStart && dt && dt < fStart) return false;
+        if (fEnd && dt && dt > fEnd) return false;
+        if (fFilial && normStr(getField(r, ['Filial:'])) !== fFilial) return false;
+        return true;
+      });
+
+      const auditedKeys = new Set();
+      const auditedCargasOnly = new Set();
+      const activeMonthYears = new Set();
+
+      let vlrDivTotal = 0;
+      const tipoCounts = { 'Sem ocorrências': 0, 'Sobra': 0, 'Falta': 0, 'Avaria': 0 };
+      const confMap = {};
+      const audMap = {};
+      const itemMap = {};
+
+      rows.forEach(r => {
+        const carga = normStr(getField(r, ['Número da carga:']));
+        const mesNum = monthIndexFromName(getField(r, ['Mês'])) || (parseDateISO(getField(r, ['Data da auditoria:'])) ? parseInt(parseDateISO(getField(r, ['Data da auditoria:'])).slice(5, 7), 10) : 0);
+        const ano = normStr(getField(r, ['Ano'])) || (parseDateISO(getField(r, ['Data da auditoria:'])) ? parseDateISO(getField(r, ['Data da auditoria:'])).slice(0, 4) : '');
+
+        if (carga) {
+          auditedCargasOnly.add(carga);
+          auditedKeys.add(`${carga}|${mesNum}|${ano}`);
+        }
+        if (mesNum && ano) activeMonthYears.add(`${mesNum}|${ano}`);
+
+        const tipoRaw = normStr(getField(r, ['Tipo de ocorrência:']));
+        const tUp = tipoRaw.toUpperCase();
+        let tipoCat = 'Sem ocorrências';
+        if (tUp.includes('SOBRA')) tipoCat = 'Sobra';
+        else if (tUp.includes('FALTA')) tipoCat = 'Falta';
+        else if (tUp.includes('AVARIA')) tipoCat = 'Avaria';
+        tipoCounts[tipoCat] = (tipoCounts[tipoCat] || 0) + 1;
+
+        const vlrDiv = parseNum(getField(r, ['Valor da divergência:']));
+        vlrDivTotal += vlrDiv;
+
+        const hasError = tipoCat !== 'Sem ocorrências' || vlrDiv > 0;
+        const conf = normStr(getField(r, ['Nome do conferente:'])) || 'Não informado';
+        const auditor = normStr(getField(r, ['Fiscal da auditoria:'])) || 'Não informado';
+
+        if (hasError) {
+          if (!confMap[conf]) confMap[conf] = { conf, erros: 0, vlr: 0 };
+          confMap[conf].erros += 1;
+          confMap[conf].vlr += vlrDiv;
+
+          if (!audMap[auditor]) audMap[auditor] = new Set();
+          if (carga) audMap[auditor].add(carga);
+
+          const cod = normStr(getField(r, ['Código do produto:']));
+          const desc = normStr(getField(r, ['Descrição do item:']));
+          const qtd = parseNum(getField(r, ['Quantidade:']));
+          const ikey = `${cod}|${desc}|${conf}`;
+          if (!itemMap[ikey]) itemMap[ikey] = { cod, desc, qtd: 0, conf, oc: 0, vlr: 0 };
+          itemMap[ikey].qtd += qtd;
+          itemMap[ikey].oc += 1;
+          itemMap[ikey].vlr += vlrDiv;
+        }
+      });
+
+      let vlrAuditado = 0, qtdCargasAud = 0;
+      let vlrNaoAuditado = 0, qtdCargasNaoAud = 0;
+
+      RAW.baseCargasExterna.forEach(c => {
+        const codCarga = normStr(getField(c, ['Código Carga', 'Carga']));
+        if (!codCarga) return;
+        const mesNum = monthIndexFromName(getField(c, ['Mês']));
+        const ano = normStr(getField(c, ['Ano']));
+        const vlr = parseNum(getField(c, ['Valor Total']));
+
+        if (activeMonthYears.size > 0 && mesNum && ano && !activeMonthYears.has(`${mesNum}|${ano}`)) return;
+
+        const isAudited = auditedKeys.has(`${codCarga}|${mesNum}|${ano}`) || (auditedCargasOnly.has(codCarga) && (!mesNum || !ano));
+        if (isAudited) {
+          vlrAuditado += vlr;
+          qtdCargasAud += 1;
+        } else {
+          vlrNaoAuditado += vlr;
+          qtdCargasNaoAud += 1;
+        }
+      });
+
+      const pctErros = vlrAuditado > 0 ? (vlrDivTotal / vlrAuditado) * 100 : 0;
+      const acuracidade = Math.max(0, 100 - pctErros);
+
+      document.getElementById('extVlrAuditado').textContent = fmtBRL(vlrAuditado, 0);
+      document.getElementById('extCargasAudCount').textContent = `${fmtInt(qtdCargasAud)} cargas auditadas`;
+      document.getElementById('extVlrDiv').textContent = fmtBRL(vlrDivTotal, 0);
+      document.getElementById('extVlrNaoAud').textContent = fmtBRL(vlrNaoAuditado, 0);
+      document.getElementById('extCargasNaoAudCount').textContent = `${fmtInt(qtdCargasNaoAud)} cargas não auditadas`;
+      document.getElementById('extAcuracidade').textContent = fmtPct(acuracidade);
+      document.getElementById('extPctErros').textContent = fmtPct(pctErros);
+
+      document.getElementById('extDonutTotal').textContent = 'Total: ' + fmtInt(rows.length);
+      renderChart('chartExtResultado', {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(tipoCounts),
+          datasets: [{ data: Object.values(tipoCounts), backgroundColor: ['#0077c8', '#64748b', '#e11d24', '#f59e0b'], borderWidth: 1.5, borderColor: '#181b20' }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '54%',
+          layout: { padding: 10 },
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#d1d5db', padding: 14 } },
+            datalabels: { display: false }
+          }
+        }
+      });
+
+      const audSorted = Object.entries(audMap).map(([name, setCargas]) => ({ name, qtd: setCargas.size })).sort((a, b) => b.qtd - a.qtd).slice(0, 10);
+      renderChart('chartExtAuditores', {
+        type: 'bar',
+        data: {
+          labels: audSorted.map(a => a.name),
+          datasets: [{ label: 'Cargas c/ Ocorrências', data: audSorted.map(a => a.qtd), backgroundColor: '#eab308', borderRadius: 4 }]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 32 } },
+          plugins: {
+            legend: { display: false },
+            datalabels: {
+              color: '#f3f4f6', anchor: 'end', align: 'right', offset: 4, font: { weight: 'bold', size: 11 },
+              formatter: (val) => fmtInt(val)
+            }
+          },
+          scales: { x: { grace: '15%', ticks: { color: '#9ca3af' }, grid: { color: '#232730' } }, y: { ticks: { color: '#e5e7eb' }, grid: { display: false } } }
+        }
+      });
+
+      const confList = Object.values(confMap).sort((a, b) => b.erros - a.erros);
+      const totConfErros = confList.reduce((s, x) => s + x.erros, 0);
+      const totConfVlr = confList.reduce((s, x) => s + x.vlr, 0);
+      document.getElementById('tblExtConferentes').innerHTML = confList.map(c => `
+        <tr>
+          <td>${c.conf}</td>
+          <td class="num">${fmtInt(c.erros)}</td>
+          <td class="num">${fmtBRL(c.vlr)}</td>
+          <td class="num">${fmtPct(totConfVlr > 0 ? (c.vlr / totConfVlr) * 100 : 0)}</td>
+        </tr>
+      `).join('');
+      document.getElementById('tfootExtConferentes').innerHTML = `<tr><td>Total</td><td class="num">${fmtInt(totConfErros)}</td><td class="num">${fmtBRL(totConfVlr)}</td><td class="num">100,00%</td></tr>`;
+
+      const itensList = Object.values(itemMap).sort((a, b) => b.vlr - a.vlr);
+      const totItemQtd = itensList.reduce((s, x) => s + x.qtd, 0);
+      const totItemOc = itensList.reduce((s, x) => s + x.oc, 0);
+      const totItemVlr = itensList.reduce((s, x) => s + x.vlr, 0);
+      document.getElementById('tblExtItens').innerHTML = itensList.map(i => `
+        <tr>
+          <td>${i.cod}</td>
+          <td>${i.desc}</td>
+          <td class="num">${fmtInt(i.qtd)}</td>
+          <td>${i.conf}</td>
+          <td class="num">${fmtInt(i.oc)}</td>
+          <td class="num">${fmtBRL(i.vlr)}</td>
+        </tr>
+      `).join('');
+      document.getElementById('tfootExtItens').innerHTML = `<tr><td colspan="2">Total</td><td class="num">${fmtInt(totItemQtd)}</td><td></td><td class="num">${fmtInt(totItemOc)}</td><td class="num">${fmtBRL(totItemVlr)}</td></tr>`;
+    }
+
+    // =========================================================================
+    // 3. RENDER AUDITORIA LOJA (DOCAS + SUBGRUPOS POR BLOCO NA ROLAGEM)
+    // =========================================================================
+    function resetLojaFilters() {
+      ['lojaFilial','lojaBloco','lojaStart','lojaEnd','lojaExpedicao'].forEach(id => document.getElementById(id).value = '');
+      renderLoja();
+    }
+
+    function cleanLojaRows(rawRows) {
+      const seen = new Set();
+      return (rawRows || []).filter(r => {
+        const tipo = normStr(getField(r, ['Tipo de ocorrência:'])).toUpperCase();
+        const filial = normStr(getField(r, ['Filial:'])).toUpperCase();
+        // Ignora eventuais linhas de TOTAL / SUBTOTAL na planilha
+        if (tipo.startsWith('TOTAL') || filial.startsWith('TOTAL') || tipo === 'SOMA') return false;
+
+        // Deduplica linhas 100% idênticas (mesmo carimbo, etiqueta, carga, produto, ocorrência e quantidades)
+        const ts = normStr(getField(r, ['Carimbo de data/hora']));
+        const etq = normStr(getField(r, ['Número da etiqueta máster:']));
+        const carga = normStr(getField(r, ['Número da carga:']));
+        const prod = normStr(getField(r, ['Código dos produtos com erro:', 'Código do produto:']));
+        const vAud = normStr(getField(r, ['Quantidade volume auditados:']));
+        const vErr = normStr(getField(r, ['Quantidade volume auditados com erro:']));
+        if (ts || etq || carga) {
+          const sig = `${ts}|${etq}|${carga}|${prod}|${tipo}|${vAud}|${vErr}`;
+          if (seen.has(sig)) return false;
+          seen.add(sig);
+        }
+        return true;
       });
     }
 
-    function trocarAba(aba) {
-      document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active', 'text-white'); b.classList.add('text-gray-300'); });
-      const btnAtivo = document.getElementById('btn-' + aba);
-      btnAtivo.classList.add('active', 'text-white'); btnAtivo.classList.remove('text-gray-300');
-      const viewDev = document.getElementById('view-devolucao'), viewPlace = document.getElementById('view-placeholder');
-      if (aba === 'devolucao') { viewDev.classList.remove('hidden'); viewPlace.classList.add('hidden'); }
-      else {
-        viewDev.classList.add('hidden'); viewPlace.classList.remove('hidden');
-        const mapa = { 'externa': { titulo: 'Auditoria Externa', chave: 'Form_Aud_Externa' }, 'loja': { titulo: 'Auditoria de Loja', chave: 'Form_Aud_Loja' }, 'aereo': { titulo: 'Auditoria de Aéreo', chave: 'Form_Aud_Aéreo' } };
-        const info = mapa[aba];
-        document.getElementById('placeholder-titulo').textContent = info.titulo;
-        document.getElementById('placeholder-contagem').textContent = `${(bancoDados[info.chave] || []).length} registros sincronizados na aba ${info.chave}`;
-      }
+    function calcLojaMetrics(subset) {
+      const paletesTot = new Set();
+      const paletesDiv = new Set();
+      let volAud = 0, volFaltas = 0, volSobras = 0, volOutrosErr = 0, volSemOc = 0;
+      const debugTipos = {};
+
+      subset.forEach((r, idx) => {
+        const etq = normStr(getField(r, ['Número da etiqueta máster:'])) || `ROW_${idx}`;
+        const vAud = parseNum(getField(r, ['Quantidade volume auditados:']));
+        const vErrRaw = parseNum(getField(r, ['Quantidade volume auditados com erro:']));
+        const vErrAbs = Math.abs(vErrRaw);
+        const tipoRaw = normStr(getField(r, ['Tipo de ocorrência:']));
+        const tipo = tipoRaw.toUpperCase();
+
+        debugTipos[tipoRaw || '(Vazio)'] = (debugTipos[tipoRaw || '(Vazio)'] || 0) + vErrAbs;
+
+        paletesTot.add(etq);
+        volAud += vAud;
+
+        // Soma magnitude (ignorando sinais: faltas negativas + sobras positivas somam juntas)
+        if (tipo === 'FALTA' || tipo === 'FALTAS' || tipo.startsWith('FALTA')) {
+          volFaltas += vErrAbs;
+          if (vErrAbs > 0) paletesDiv.add(etq);
+        } else if (tipo === 'SOBRA' || tipo === 'SOBRAS' || tipo.startsWith('SOBRA')) {
+          volSobras += vErrAbs;
+          if (vErrAbs > 0) paletesDiv.add(etq);
+        } else if (tipo.includes('SEM')) {
+          volSemOc += vErrAbs;
+        } else if (vErrAbs > 0) {
+          volOutrosErr += vErrAbs;
+          paletesDiv.add(etq);
+        }
+      });
+
+      // 1) Acuracidade BRUTA: soma faltas + sobras + outros erros (ignorando sinais)
+      const divergenciaBruta = volFaltas + volSobras + volOutrosErr;
+      const volDiv = divergenciaBruta;
+      const acBruta = volAud > 0 ? Math.max(0, ((volAud - divergenciaBruta) / volAud) * 100) : 100;
+
+      // 2) Acuracidade LÍQUIDA: subtrai faltas de sobras (|Sobras - Faltas|)
+      const divergenciaLiquida = Math.abs(volSobras - volFaltas) + volOutrosErr;
+      const acLiquida = volAud > 0 ? Math.max(0, ((volAud - divergenciaLiquida) / volAud) * 100) : 100;
+
+      return {
+        paletesAud: paletesTot.size,
+        paletesDiv: paletesDiv.size,
+        volAud, volDiv, volFaltas, volSobras, volSemOc, acBruta, acLiquida, debugTipos
+      };
     }
-    carregarDados();
+
+    function renderLoja() {
+      const fFilial = document.getElementById('lojaFilial').value;
+      const fBloco = document.getElementById('lojaBloco').value;
+      const fStart = document.getElementById('lojaStart').value;
+      const fEnd = document.getElementById('lojaEnd').value;
+      const fExp = document.getElementById('lojaExpedicao').value;
+
+      const cleanedLoja = cleanLojaRows(RAW.formAudLoja);
+      const baseFiltered = cleanedLoja.filter(r => {
+        const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora']));
+        if (fStart && dt && dt < fStart) return false;
+        if (fEnd && dt && dt > fEnd) return false;
+        if (fFilial && normStr(getField(r, ['Filial:'])) !== fFilial) return false;
+        if (fExp && normStr(getField(r, ['Tipo de expedição:'])) !== fExp) return false;
+        return true;
+      });
+
+      const rows = baseFiltered.filter(r => !fBloco || normStr(getField(r, ['Bloco:'])).toUpperCase() === fBloco);
+      const m = calcLojaMetrics(rows);
+      console.log('Aud. Loja - Soma por Tipo de ocorrência:', m.debugTipos);
+
+      document.getElementById('lojaPaletesAud').textContent = fmtInt(m.paletesAud);
+      document.getElementById('lojaPaletesDiv').textContent = fmtInt(m.paletesDiv);
+      document.getElementById('lojaVolAud').textContent = fmtInt(m.volAud);
+      document.getElementById('lojaVolDiv').textContent = fmtInt(m.volDiv);
+      document.getElementById('lojaVolFaltas').textContent = fmtInt(m.volFaltas);
+      document.getElementById('lojaVolSobras').textContent = fmtInt(m.volSobras);
+      document.getElementById('lojaAcBruta').textContent = fmtPct(m.acBruta);
+      document.getElementById('lojaAcLiquida').textContent = fmtPct(m.acLiquida);
+
+      const sepMap = {};
+      rows.forEach(r => {
+        const fil = normStr(getField(r, ['Filial:']));
+        const sep = normStr(getField(r, ['Nome do causador:'])) || '(Sem causador)';
+        const tipoCarga = normStr(getField(r, ['Tipo de carga:']));
+        const tipoOc = normStr(getField(r, ['Tipo de ocorrência:'])).toUpperCase();
+        const isDiv = tipoOc.includes('FALTA') || tipoOc.includes('SOBRA');
+        const vlrErro = isDiv ? parseNum(getField(r, ['Valor do erro:'])) : 0;
+        const vAud = parseNum(getField(r, ['Quantidade volume auditados:']));
+        const vErr = isDiv ? Math.abs(parseNum(getField(r, ['Quantidade volume auditados com erro:']))) : 0;
+
+        const key = `${fil}|${sep}|${tipoCarga}`;
+        if (!sepMap[key]) sepMap[key] = { fil, sep, tipoCarga, vlrErro: 0, volTot: 0, volErr: 0 };
+        sepMap[key].vlrErro += vlrErro;
+        sepMap[key].volTot += vAud;
+        sepMap[key].volErr += vErr;
+      });
+
+      const sepList = Object.values(sepMap).sort((a, b) => b.vlrErro - a.vlrErro);
+      let sVlr = 0, sTot = 0, sErr = 0;
+      document.getElementById('tblLojaSeparadores').innerHTML = sepList.map(s => {
+        sVlr += s.vlrErro; sTot += s.volTot; sErr += s.volErr;
+        const pct = s.volTot > 0 ? (s.volErr / s.volTot) * 100 : 0;
+        return `<tr><td>${s.fil}</td><td>${s.sep}</td><td class="num">${fmtBRL(s.vlrErro)}</td><td class="num">${fmtInt(s.volTot)}</td><td class="num">${fmtInt(s.volErr)}</td><td class="num">${fmtPct(pct)}</td><td>${s.tipoCarga}</td></tr>`;
+      }).join('');
+      document.getElementById('tfootLojaSeparadores').innerHTML = `<tr><td colspan="2">Total</td><td class="num">${fmtBRL(sVlr)}</td><td class="num">${fmtInt(sTot)}</td><td class="num">${fmtInt(sErr)}</td><td class="num">${fmtPct(sTot > 0 ? (sErr / sTot) * 100 : 0)}</td><td></td></tr>`;
+
+      const volOk = Math.max(0, m.volAud - m.volDiv);
+      document.getElementById('lojaVolChartTotal').textContent = 'Total: ' + fmtInt(m.volAud);
+      renderChart('chartLojaVolumes', {
+        type: 'bar',
+        data: {
+          labels: ['Sem ocorrência', 'Sobras', 'Faltas'],
+          datasets: [{ data: [volOk, m.volSobras, m.volFaltas], backgroundColor: ['#0095ff', '#eab308', '#e11d24'], borderRadius: 4 }]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 65 } },
+          plugins: {
+            legend: { display: false },
+            datalabels: {
+              color: '#f3f4f6', anchor: 'end', align: 'right', offset: 4, font: { weight: 'bold', size: 11 },
+              formatter: (val, ctx) => {
+                const sum = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                const pct = sum > 0 ? ((val / sum) * 100).toFixed(2).replace('.', ',') : '0,00';
+                return `${fmtInt(val)} (${pct}%)`;
+              }
+            }
+          },
+          scales: { x: { grace: '20%', ticks: { color: '#9ca3af' }, grid: { color: '#232730' } }, y: { ticks: { color: '#e5e7eb' }, grid: { display: false } } }
+        }
+      });
+
+      renderChart('chartLojaVolPizza', {
+        type: 'doughnut',
+        data: {
+          labels: ['Volumes sem erros', 'Volumes com erros'],
+          datasets: [{ data: [volOk, m.volDiv], backgroundColor: ['#0095ff', '#1e3a8a'], borderWidth: 1.5, borderColor: '#181b20' }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '54%',
+          layout: { padding: 8 },
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#d1d5db', font: { size: 11 }, padding: 10 } },
+            datalabels: { display: false }
+          }
+        }
+      });
+
+      const palOk = Math.max(0, m.paletesAud - m.paletesDiv);
+      document.getElementById('lojaPalChartTotal').textContent = 'Total: ' + fmtInt(m.paletesAud);
+      renderChart('chartLojaPaletes', {
+        type: 'doughnut',
+        data: {
+          labels: ['Paletes OK', 'Paletes c/ Divergência'],
+          datasets: [{ data: [palOk, m.paletesDiv], backgroundColor: ['#0095ff', '#e11d24'], borderWidth: 1.5, borderColor: '#181b20' }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '54%',
+          layout: { padding: 8 },
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#d1d5db', font: { size: 11 }, padding: 10 } },
+            datalabels: { display: false }
+          }
+        }
+      });
+
+      renderLojaBlockTable('SECOS', baseFiltered, 'tblLojaSecos', 'tfootLojaSecos');
+      renderLojaBlockTable('HORTIFRUTI', baseFiltered, 'tblLojaHorti', 'tfootLojaHorti');
+      renderLojaBlockTable('FRIOS', baseFiltered, 'tblLojaFrios', 'tfootLojaFrios');
+    }
+
+    function renderLojaBlockTable(blocoName, baseRows, tbodyId, tfootId) {
+      const bRows = baseRows.filter(r => normStr(getField(r, ['Bloco:'])).toUpperCase() === blocoName);
+      const byFilial = {};
+      bRows.forEach(r => {
+        const fil = normStr(getField(r, ['Filial:'])) || 'CD';
+        if (!byFilial[fil]) byFilial[fil] = [];
+        byFilial[fil].push(r);
+      });
+
+      const filiais = Object.keys(byFilial).sort();
+      document.getElementById(tbodyId).innerHTML = filiais.map(fil => {
+        const m = calcLojaMetrics(byFilial[fil]);
+        return `<tr><td>${fil}</td><td class="num">${fmtInt(m.volAud)}</td><td class="num">${fmtInt(m.volDiv)}</td><td class="num">${fmtPct(m.acBruta)}</td><td class="num">${fmtPct(m.acLiquida)}</td></tr>`;
+      }).join('') || '<tr><td colspan="5" style="text-align:center;color:#6b7280;">Sem dados no período</td></tr>';
+
+      const tot = calcLojaMetrics(bRows);
+      document.getElementById(tfootId).innerHTML = `<tr><td>Total</td><td class="num">${fmtInt(tot.volAud)}</td><td class="num">${fmtInt(tot.volDiv)}</td><td class="num">${fmtPct(tot.acBruta)}</td><td class="num">${fmtPct(tot.acLiquida)}</td></tr>`;
+    }
+
+    // =========================================================================
+    // 4. RENDER AUDITORIA AÉREO WMS
+    // =========================================================================
+    function resetAerFilters() {
+      ['aerFilial','aerStart','aerEnd'].forEach(id => document.getElementById(id).value = '');
+      renderAereo();
+    }
+
+    function renderAereo() {
+      const fFilial = document.getElementById('aerFilial').value;
+      const fStart = document.getElementById('aerStart').value;
+      const fEnd = document.getElementById('aerEnd').value;
+
+      const rows = RAW.formAudAereo.filter(r => {
+        const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Data da auditoria', 'Data:', 'Data', 'Carimbo de data/hora']));
+        if (fStart && dt && dt < fStart) return false;
+        if (fEnd && dt && dt > fEnd) return false;
+        if (fFilial && normStr(getField(r, ['Filial:', 'Filial', 'CD', 'Unidade'])) !== fFilial) return false;
+        return true;
+      });
+
+      let ruasTot = 0, endAudTot = 0, endDivTot = 0;
+      const byCd = {};
+      const cdMonthMap = {};
+      const allYmSet = new Set();
+      const yearsSet = new Set();
+
+      if (rows.length > 0) {
+        console.log('Form_Aud_Aereo keys:', Object.keys(rows[0]));
+        console.log('Form_Aud_Aereo row[0]:', JSON.stringify(rows[0]));
+      }
+
+      rows.forEach(r => {
+        const keys = Object.keys(r);
+        const findByTerms = (incTerms, excTerms = []) => {
+          const k = keys.find(key => {
+            const nk = normalizeKey(key);
+            return incTerms.every(t => nk.includes(t)) && !excTerms.some(t => nk.includes(t));
+          });
+          return k ? r[k] : '';
+        };
+
+        const cd = normStr(getField(r, ['Filial:', 'Filial', 'CD', 'Unidade']) || findByTerms(['filial']) || findByTerms(['cd'])) || 'CD';
+        const ruas = parseNum(getField(r, ['Quantidade de ruas auditadas:', 'Quantidade de ruas auditadas', 'Qtd. Ruas Aud.', 'Ruas auditadas', 'Qtd Ruas', 'Ruas']) || findByTerms(['rua'], ['endereco', 'diverg', 'valor']));
+        const endAud = parseNum(getField(r, ['Soma de endereços auditados:', 'Quantidade de endereços auditados:', 'Endereços auditados:', 'Endereços auditados', 'End. Aud.', 'Qtd. Endereços Auditados', 'Endereços Auditados']) || findByTerms(['endereco', 'audit'], ['diverg', 'erro', 'nao', 'valor']) || findByTerms(['endereco'], ['diverg', 'erro', 'nao', 'valor']));
+        let endDiv = parseNum(getField(r, ['Quantidade de endereços com sobras:', 'Quantidade de endereços com sobras', 'Endereços com sobras:', 'Endereços com sobras']) || findByTerms(['endereco', 'sobra'], ['valor']) || findByTerms(['sobra'], ['valor', 'perc', 'pct']));
+        if (endAud > 0 && endDiv > endAud) {
+          console.warn('endDiv maior que endAud na linha, verifique as colunas:', Object.keys(r), r);
+        }
+        const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Data da auditoria', 'Data:', 'Data', 'Carimbo de data/hora']) || findByTerms(['data']));
+
+        ruasTot += ruas; endAudTot += endAud; endDivTot += endDiv;
+
+        if (!byCd[cd]) byCd[cd] = { cd, ruas: 0, endAud: 0, endDiv: 0 };
+        byCd[cd].ruas += ruas;
+        byCd[cd].endAud += endAud;
+        byCd[cd].endDiv += endDiv;
+
+        if (dt) {
+          const ym = dt.slice(0, 7);
+          yearsSet.add(dt.slice(0, 4));
+          allYmSet.add(ym);
+          if (!cdMonthMap[cd]) cdMonthMap[cd] = {};
+          if (!cdMonthMap[cd][ym]) cdMonthMap[cd][ym] = { endAud: 0, endDiv: 0 };
+          cdMonthMap[cd][ym].endAud += endAud;
+          cdMonthMap[cd][ym].endDiv += endDiv;
+        }
+      });
+
+      const pctNConf = endAudTot > 0 ? (endDivTot / endAudTot) * 100 : 0;
+      const pctAc = Math.max(0, 100 - pctNConf);
+
+      document.getElementById('aerRuas').textContent = fmtInt(ruasTot);
+      document.getElementById('aerEndAud').textContent = fmtInt(endAudTot);
+      document.getElementById('aerEndDiv').textContent = fmtInt(endDivTot);
+      document.getElementById('aerAcuracidade').textContent = fmtPct(pctAc);
+      document.getElementById('aerNaoConf').textContent = fmtPct(pctNConf);
+
+      const cdList = Object.values(byCd).sort((a, b) => b.endAud - a.endAud);
+      document.getElementById('tblAerFiliais').innerHTML = cdList.map(c => {
+        const nc = c.endAud > 0 ? (c.endDiv / c.endAud) * 100 : 0;
+        const ac = Math.max(0, 100 - nc);
+        return `<tr><td>${c.cd}</td><td class="num">${fmtInt(c.ruas)}</td><td class="num">${fmtInt(c.endAud)}</td><td class="num">${fmtInt(c.endDiv)}</td><td class="num">${fmtPct(ac)}</td><td class="num">${fmtPct(nc)}</td></tr>`;
+      }).join('');
+      document.getElementById('tfootAerFiliais').innerHTML = `<tr><td>Total</td><td class="num">${fmtInt(ruasTot)}</td><td class="num">${fmtInt(endAudTot)}</td><td class="num">${fmtInt(endDivTot)}</td><td class="num">${fmtPct(pctAc)}</td><td class="num">${fmtPct(pctNConf)}</td></tr>`;
+
+      const endOk = Math.max(0, endAudTot - endDivTot);
+      document.getElementById('aerDonutTotal').textContent = 'Total: ' + fmtInt(endAudTot);
+      renderChart('chartAerResultado', {
+        type: 'pie',
+        data: {
+          labels: ['Quantidade endereços sem divergência', 'Quantidade endereços com divergência'],
+          datasets: [{ data: [endOk, endDivTot], backgroundColor: ['#0077c8', '#e11d24'], borderWidth: 1.5, borderColor: '#181b20' }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          layout: { padding: 10 },
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#d1d5db', padding: 16 } },
+            datalabels: { display: false }
+          }
+        }
+      });
+
+      const sortedYms = [...allYmSet].sort();
+      const multiYear = yearsSet.size > 1;
+      const labelsYm = sortedYms.map(ym => {
+        const [y, m] = ym.split('-');
+        const mName = multiYear ? `${MESES_CURTO[parseInt(m, 10) - 1]}/${y.slice(2)}` : MESES_PT[parseInt(m, 10) - 1];
+        return mName;
+      });
+
+      const palette = ['#0095ff', '#10b981', '#f59e0b', '#e11d24', '#a855f7'];
+      const cds = Object.keys(cdMonthMap).sort();
+
+      const lineAligns = ['top', 'bottom', 'right', 'left', 'top'];
+      renderChart('chartAerLinhaAc', {
+        type: 'line',
+        data: {
+          labels: labelsYm,
+          datasets: cds.map((cd, i) => ({
+            label: cd,
+            data: sortedYms.map(ym => {
+              const cell = cdMonthMap[cd][ym];
+              if (!cell || !cell.endAud) return null;
+              return Number((100 - (cell.endDiv / cell.endAud) * 100).toFixed(2));
+            }),
+            borderColor: palette[i % palette.length],
+            backgroundColor: palette[i % palette.length],
+            tension: 0.25, spanGaps: true, pointRadius: 4.5
+          }))
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, layout: { padding: { top: 22, right: 26, left: 12 } },
+          plugins: {
+            legend: { labels: { color: '#d1d5db', padding: 14 } },
+            datalabels: {
+              display: 'auto',
+              backgroundColor: 'rgba(24, 27, 32, 0.88)',
+              borderColor: (ctx) => ctx.dataset.borderColor,
+              borderWidth: 1,
+              borderRadius: 4,
+              padding: { top: 2, bottom: 2, left: 4, right: 4 },
+              color: '#f3f4f6',
+              align: (ctx) => lineAligns[ctx.datasetIndex % lineAligns.length],
+              offset: 6,
+              font: { weight: 'bold', size: 9.5 },
+              formatter: (val) => val !== null && val !== undefined ? fmtPct(val) : ''
+            }
+          },
+          scales: { x: { ticks: { color: '#d1d5db' }, grid: { color: '#232730' } }, y: { grace: '14%', ticks: { color: '#9ca3af' }, grid: { color: '#232730' } } }
+        }
+      });
+
+      renderChart('chartAerLinhaNConf', {
+        type: 'line',
+        data: {
+          labels: labelsYm,
+          datasets: cds.map((cd, i) => ({
+            label: cd,
+            data: sortedYms.map(ym => {
+              const cell = cdMonthMap[cd][ym];
+              if (!cell || !cell.endAud) return null;
+              return Number(((cell.endDiv / cell.endAud) * 100).toFixed(2));
+            }),
+            borderColor: palette[i % palette.length],
+            backgroundColor: palette[i % palette.length],
+            tension: 0.25, spanGaps: true, pointRadius: 4.5
+          }))
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, layout: { padding: { top: 22, right: 26, left: 12 } },
+          plugins: {
+            legend: { labels: { color: '#d1d5db', padding: 14 } },
+            datalabels: {
+              display: 'auto',
+              backgroundColor: 'rgba(24, 27, 32, 0.88)',
+              borderColor: (ctx) => ctx.dataset.borderColor,
+              borderWidth: 1,
+              borderRadius: 4,
+              padding: { top: 2, bottom: 2, left: 4, right: 4 },
+              color: '#f3f4f6',
+              align: (ctx) => lineAligns[ctx.datasetIndex % lineAligns.length],
+              offset: 6,
+              font: { weight: 'bold', size: 9.5 },
+              formatter: (val) => val !== null && val !== undefined ? fmtPct(val) : ''
+            }
+          },
+          scales: { x: { ticks: { color: '#d1d5db' }, grid: { color: '#232730' } }, y: { grace: '18%', ticks: { color: '#9ca3af' }, grid: { color: '#232730' } } }
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', loadAllData);
   </script>
 </body>
 </html>
