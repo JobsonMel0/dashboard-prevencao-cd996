@@ -124,7 +124,7 @@
     }
 
     .panel-title { font-size: 13px; font-weight: 700; color: #e5e7eb; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
-    .chart-box { position: relative; height: 260px; width: 100%; }
+    .chart-box { position: relative; height: 270px; width: 100%; }
     .chart-box-sm { position: relative; height: 235px; width: 100%; }
 
     /* Tables */
@@ -142,10 +142,6 @@
       font-weight: 700; padding: 8px 10px; border-top: 1px solid var(--border);
     }
     .num { text-align: right; }
-    .badge { padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; }
-    .badge-transp { background: rgba(225, 29, 36, 0.2); color: #fca5a5; }
-    .badge-cd { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
-    .badge-ok { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
 
     /* Config Banner & Footer */
     .config-banner {
@@ -156,6 +152,50 @@
       margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--border);
       display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted);
     }
+
+    /* Multi-select & Cross-filter chips */
+    .multi-select { position: relative; display: inline-block; }
+    .multi-select-btn {
+      background: #111317; color: var(--text-main); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 5px; font-size: 12px; cursor: pointer;
+      min-width: 175px; max-width: 260px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .multi-select-btn:hover, .multi-select-btn.has-val { border-color: var(--accent-cyan); }
+    .multi-select-menu {
+      display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: 90;
+      min-width: 240px; max-height: 260px; overflow-y: auto;
+      background: #181b20; border: 1px solid #374151; border-radius: 7px;
+      padding: 6px; box-shadow: 0 10px 25px rgba(0,0,0,0.55);
+    }
+    .multi-select.open .multi-select-menu { display: block; }
+    .multi-select-option {
+      display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 4px;
+      font-size: 12px; color: #e5e7eb; cursor: pointer; user-select: none;
+    }
+    .multi-select-option:hover { background: #262b34; }
+    .multi-select-option input[type="checkbox"] { accent-color: var(--accent-cyan); cursor: pointer; }
+    .multi-select-actions {
+      display: flex; justify-content: space-between; padding: 4px 6px 6px; border-bottom: 1px solid #2c313a; margin-bottom: 4px; font-size: 11px;
+    }
+    .multi-select-actions button {
+      background: none; border: none; color: var(--accent-cyan); cursor: pointer; font-size: 11px; font-weight: 600;
+    }
+    .multi-select-actions button:hover { text-decoration: underline; }
+
+    .crossfilter-bar {
+      display: none; align-items: center; gap: 8px; flex-wrap: wrap;
+      background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 8px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 12px;
+    }
+    .crossfilter-bar.active { display: flex; }
+    .cf-chip {
+      background: #1f2937; color: #e0f2fe; border: 1px solid #38bdf8;
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    }
+    .cf-chip:hover { background: #374151; }
+    canvas.clickable-chart { cursor: pointer; }
   </style>
 </head>
 <body>
@@ -215,7 +255,13 @@
       </div>
       <div class="filter-item">
         <label>Tipos de ocorrências:</label>
-        <select id="devTipo" onchange="renderDevolucoes()"><option value="">Todos</option></select>
+        <div class="multi-select" id="devTipoMulti">
+          <button type="button" class="multi-select-btn" id="devTipoBtn" onclick="toggleMultiSelect('devTipoMulti', event)">
+            <span id="devTipoLabel">Todos</span>
+            <span>&#9662;</span>
+          </button>
+          <div class="multi-select-menu" id="devTipoMenu" onclick="event.stopPropagation()"></div>
+        </div>
       </div>
       <div class="filter-item">
         <label>Transportadora:</label>
@@ -226,6 +272,12 @@
         <select id="devStatus" onchange="renderDevolucoes()"><option value="">Todos</option></select>
       </div>
       <button class="btn-clear" onclick="resetDevFilters()">Limpar Filtros</button>
+    </div>
+
+    <div id="crossFilterBar-devolucoes" class="crossfilter-bar">
+      <strong style="color:var(--accent-cyan);">Filtro interativo (Devoluções):</strong>
+      <div id="crossFilterChips-devolucoes" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"></div>
+      <button type="button" class="btn-clear" style="margin-left:auto;padding:3px 9px;font-size:11px;" onclick="clearTabFilters('devolucoes')">Limpar seleção de gráficos</button>
     </div>
 
     <!-- Consolidado Geral -->
@@ -251,7 +303,7 @@
       <div style="display:flex;flex-direction:column;gap:14px;">
         <div class="card">
           <div class="panel-title"><span>Tipos de ocorrências</span><span id="devDonutTotal" style="color:var(--accent-cyan);">Total: 0</span></div>
-          <div class="chart-box-sm"><canvas id="chartDevTipos"></canvas></div>
+          <div class="chart-box-sm"><canvas id="chartDevTipos" class="clickable-chart"></canvas></div>
         </div>
         <div class="card">
           <div class="panel-title"><span>Análises pendentes</span><span id="devPendCount" style="color:var(--accent-amber);">0 em análise</span></div>
@@ -280,11 +332,11 @@
     <div class="split-50-50">
       <div class="card">
         <div class="panel-title">VALORES TOTAL (R$)</div>
-        <div class="chart-box-sm"><canvas id="chartDevMotValor"></canvas></div>
+        <div class="chart-box-sm"><canvas id="chartDevMotValor" class="clickable-chart"></canvas></div>
       </div>
       <div class="card">
         <div class="panel-title">QUANTIDADES TOTAL</div>
-        <div class="chart-box-sm"><canvas id="chartDevMotQtd"></canvas></div>
+        <div class="chart-box-sm"><canvas id="chartDevMotQtd" class="clickable-chart"></canvas></div>
       </div>
     </div>
 
@@ -374,6 +426,12 @@
       <button class="btn-clear" onclick="resetExtFilters()">Limpar Filtros</button>
     </div>
 
+    <div id="crossFilterBar-externa" class="crossfilter-bar">
+      <strong style="color:var(--accent-cyan);">Filtro interativo (Aud. Externa):</strong>
+      <div id="crossFilterChips-externa" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"></div>
+      <button type="button" class="btn-clear" style="margin-left:auto;padding:3px 9px;font-size:11px;" onclick="clearTabFilters('externa')">Limpar seleção de gráficos</button>
+    </div>
+
     <div class="kpi-grid-4" style="grid-template-columns: repeat(5, 1fr);">
       <div class="card kpi-card">
         <div class="kpi-label">Valor total auditado</div>
@@ -399,15 +457,34 @@
       </div>
     </div>
 
+    <!-- LINHA 1 DE GRÁFICOS -->
     <div class="split-50-50">
       <div class="card">
         <div class="panel-title"><span>Resultado auditoria</span><span id="extDonutTotal" style="color:var(--accent-cyan);">Total: 0</span></div>
-        <div class="chart-box"><canvas id="chartExtResultado"></canvas></div>
+        <div class="chart-box"><canvas id="chartExtResultado" class="clickable-chart"></canvas></div>
       </div>
       <div class="card">
         <div class="panel-title">Cargas com Ocorrências por Auditor</div>
-        <div class="chart-box"><canvas id="chartExtAuditores"></canvas></div>
+        <div class="chart-box"><canvas id="chartExtAuditores" class="clickable-chart"></canvas></div>
       </div>
+    </div>
+
+    <!-- LINHA 2 DE GRÁFICOS (NOVOS INDICADORES POR AUDITOR) -->
+    <div class="split-50-50">
+      <div class="card">
+        <div class="panel-title"><span>% Cargas Auditadas com Ocorrência por Auditor</span><span style="font-size:11px;color:var(--accent-cyan);">Cargas c/ erro ÷ Total auditado</span></div>
+        <div class="chart-box"><canvas id="chartExtAudPctCargas" class="clickable-chart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="panel-title"><span>% Valor de Ocorrências sobre Valor Auditado por Auditor</span><span style="font-size:11px;color:var(--accent-green);">Vlr divergência ÷ Vlr auditado</span></div>
+        <div class="chart-box"><canvas id="chartExtAudPctValor" class="clickable-chart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- LINHA 3 DE GRÁFICOS (CARGAS SEM OCORRÊNCIA POR AUDITOR) -->
+    <div class="card" style="margin-bottom:18px;">
+      <div class="panel-title"><span>Cargas Auditadas Sem Ocorrência por Auditor</span><span style="font-size:11px;color:#c4b5fd;">Auditorias 100% conformes</span></div>
+      <div class="chart-box"><canvas id="chartExtAudSemOc" class="clickable-chart"></canvas></div>
     </div>
 
     <div class="card" style="margin-bottom:18px;">
@@ -491,6 +568,12 @@
       <button class="btn-clear" onclick="resetLojaFilters()">Limpar Filtros</button>
     </div>
 
+    <div id="crossFilterBar-loja" class="crossfilter-bar">
+      <strong style="color:var(--accent-cyan);">Filtro interativo (Aud. Loja):</strong>
+      <div id="crossFilterChips-loja" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"></div>
+      <button type="button" class="btn-clear" style="margin-left:auto;padding:3px 9px;font-size:11px;" onclick="clearTabFilters('loja')">Limpar seleção de gráficos</button>
+    </div>
+
     <div class="split-50-50">
       <div class="kpi-grid-2">
         <div class="card kpi-card"><div class="kpi-label">Paletes auditados no período</div><div class="kpi-value" id="lojaPaletesAud">0</div></div>
@@ -506,16 +589,16 @@
       <div style="display:flex;flex-direction:column;gap:14px;">
         <div class="card">
           <div class="panel-title"><span>Resultado auditoria (Qtd volumes)</span><span id="lojaVolChartTotal" style="color:var(--accent-cyan);">Total: 0</span></div>
-          <div class="chart-box-sm" style="height:185px;"><canvas id="chartLojaVolumes"></canvas></div>
+          <div class="chart-box-sm" style="height:185px;"><canvas id="chartLojaVolumes" class="clickable-chart"></canvas></div>
         </div>
         <div class="split-50-50" style="margin-bottom:0;gap:14px;">
           <div class="card">
             <div class="panel-title"><span>Volumes (Sem Erro vs Erro)</span></div>
-            <div class="chart-box-sm" style="height:175px;"><canvas id="chartLojaVolPizza"></canvas></div>
+            <div class="chart-box-sm" style="height:175px;"><canvas id="chartLojaVolPizza" class="clickable-chart"></canvas></div>
           </div>
           <div class="card">
             <div class="panel-title"><span>Resultado auditoria (Qtd paletes)</span><span id="lojaPalChartTotal" style="color:var(--accent-cyan);">Total: 0</span></div>
-            <div class="chart-box-sm" style="height:175px;"><canvas id="chartLojaPaletes"></canvas></div>
+            <div class="chart-box-sm" style="height:175px;"><canvas id="chartLojaPaletes" class="clickable-chart"></canvas></div>
           </div>
         </div>
       </div>
@@ -615,6 +698,12 @@
       <button class="btn-clear" onclick="resetAerFilters()">Limpar Filtros</button>
     </div>
 
+    <div id="crossFilterBar-aereo" class="crossfilter-bar">
+      <strong style="color:var(--accent-cyan);">Filtro interativo (Aud. Aéreo):</strong>
+      <div id="crossFilterChips-aereo" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"></div>
+      <button type="button" class="btn-clear" style="margin-left:auto;padding:3px 9px;font-size:11px;" onclick="clearTabFilters('aereo')">Limpar seleção de gráficos</button>
+    </div>
+
     <div class="split-50-50">
       <div>
         <div class="kpi-grid-3" style="margin-bottom:12px;">
@@ -650,7 +739,7 @@
 
       <div class="card">
         <div class="panel-title"><span>Resultado auditoria (Qtd Endereços)</span><span id="aerDonutTotal" style="color:var(--accent-cyan);">Total: 0</span></div>
-        <div class="chart-box" style="height:340px;"><canvas id="chartAerResultado"></canvas></div>
+        <div class="chart-box" style="height:340px;"><canvas id="chartAerResultado" class="clickable-chart"></canvas></div>
       </div>
     </div>
 
@@ -738,7 +827,7 @@
 
     function normalizeKey(str) {
       return String(str || '')
-        .normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
         .replace(/[^a-z0-9]/g, '');
     }
@@ -780,8 +869,6 @@
       Chart.register(ChartDataLabels);
     }
 
-
-
     function renderChart(id, config) {
       if (CHARTS[id]) CHARTS[id].destroy();
       const ctx = document.getElementById(id);
@@ -796,6 +883,81 @@
       const unique = [...new Set(values.map(v => normStr(v)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
       sel.innerHTML = '<option value="">Todos</option>' + unique.map(v => `<option value="${v}">${v}</option>`).join('');
       if (unique.includes(current)) sel.value = current;
+    }
+
+    // =========================================================================
+    // FILTROS INTERATIVOS ISOLADOS POR ABA (SEM INTERFERÊNCIA ENTRE ABAS)
+    // =========================================================================
+    const TAB_FILTERS = {
+      devolucoes: { tipoOc: null, ym: null },
+      externa:    { tipoOc: null, ym: null, extAuditor: null },
+      loja:       { tipoOc: null, ym: null, lojaEstado: null },
+      aereo:      { tipoOc: null, ym: null }
+    };
+
+    function toggleTabFilter(tab, key, value) {
+      if (!value || !TAB_FILTERS[tab]) return;
+      TAB_FILTERS[tab][key] = (TAB_FILTERS[tab][key] === value) ? null : value;
+      renderTabFilterBar(tab);
+      if (tab === 'devolucoes') renderDevolucoes();
+      else if (tab === 'externa') renderExterna();
+      else if (tab === 'loja') renderLoja();
+      else if (tab === 'aereo') renderAereo();
+    }
+
+    function clearTabFilters(tab) {
+      if (!TAB_FILTERS[tab]) return;
+      Object.keys(TAB_FILTERS[tab]).forEach(k => { TAB_FILTERS[tab][k] = null; });
+      renderTabFilterBar(tab);
+      if (tab === 'devolucoes') renderDevolucoes();
+      else if (tab === 'externa') renderExterna();
+      else if (tab === 'loja') renderLoja();
+      else if (tab === 'aereo') renderAereo();
+    }
+
+    function renderTabFilterBar(tab) {
+      const bar = document.getElementById('crossFilterBar-' + tab);
+      const chips = document.getElementById('crossFilterChips-' + tab);
+      const state = TAB_FILTERS[tab];
+      if (!bar || !chips || !state) return;
+
+      const list = [];
+      if (state.ym) {
+        const [y, m] = state.ym.split('-');
+        const mLabel = `${MESES_PT[parseInt(m, 10) - 1] || m}/${y}`;
+        list.push({ label: `Período: ${mLabel}`, key: 'ym' });
+      }
+      if (state.tipoOc) {
+        list.push({ label: `Ocorrência: ${state.tipoOc}`, key: 'tipoOc' });
+      }
+      if (state.extAuditor) {
+        list.push({ label: `Auditor: ${state.extAuditor}`, key: 'extAuditor' });
+      }
+      if (state.lojaEstado) {
+        list.push({ label: `Volumes: ${state.lojaEstado === 'SEM_ERRO' ? 'Sem erro' : 'Com erro'}`, key: 'lojaEstado' });
+      }
+
+      if (!list.length) {
+        bar.classList.remove('active');
+        chips.innerHTML = '';
+        return;
+      }
+      bar.classList.add('active');
+      chips.innerHTML = list.map(item =>
+        `<span class="cf-chip" onclick="toggleTabFilter('${tab}', '${item.key}', TAB_FILTERS['${tab}']['${item.key}'])">${item.label} &times;</span>`
+      ).join('');
+    }
+
+    function matchesTabTipo(tab, tipoUpper, hasErrorFlag) {
+      const tf = TAB_FILTERS[tab] ? TAB_FILTERS[tab].tipoOc : null;
+      if (!tf) return true;
+      const t = (tipoUpper || '').toUpperCase();
+      if (tf === 'FALTA') return t.includes('FALTA');
+      if (tf === 'SOBRA') return t.includes('SOBRA');
+      if (tf === 'AVARIA') return t.includes('AVARIA');
+      if (tf === 'QUALIDADE') return t.includes('QUALIDADE') || t.includes('VENCID');
+      if (tf === 'SEM OCORRÊNCIA' || tf === 'SEM OCORRÊNCIAS') return !hasErrorFlag || t.includes('SEM');
+      return t.includes(tf);
     }
 
     // =========================================================================
@@ -845,8 +1007,76 @@
       }
     }
 
+    let SELECTED_DEV_TIPOS = [];
+    let ALL_DEV_TIPOS = [];
+
+    function toggleMultiSelect(id, ev) {
+      if (ev) ev.stopPropagation();
+      const box = document.getElementById(id);
+      const isOpen = box.classList.contains('open');
+      document.querySelectorAll('.multi-select.open').forEach(el => el.classList.remove('open'));
+      if (!isOpen) box.classList.add('open');
+    }
+
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.multi-select.open').forEach(el => el.classList.remove('open'));
+    });
+
+    function buildDevTipoMultiSelect(values) {
+      ALL_DEV_TIPOS = [...new Set(values.map(v => normStr(v)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      SELECTED_DEV_TIPOS = SELECTED_DEV_TIPOS.filter(t => ALL_DEV_TIPOS.includes(t));
+      const menu = document.getElementById('devTipoMenu');
+      if (!menu) return;
+
+      const actionsHtml = `
+        <div class="multi-select-actions">
+          <button type="button" onclick="selectAllDevTipos(true)">Selecionar todos</button>
+          <button type="button" onclick="selectAllDevTipos(false)">Limpar</button>
+        </div>
+      `;
+      const itemsHtml = ALL_DEV_TIPOS.map((t, idx) => {
+        const checked = SELECTED_DEV_TIPOS.includes(t) ? 'checked' : '';
+        return `<label class="multi-select-option" for="devTipoOpt_${idx}">
+          <input type="checkbox" id="devTipoOpt_${idx}" value="${t.replace(/"/g, '&quot;')}" ${checked} onchange="onDevTipoCheckboxChange()" />
+          <span>${t}</span>
+        </label>`;
+      }).join('');
+      menu.innerHTML = actionsHtml + (itemsHtml || '<div style="padding:8px;font-size:11px;color:#9ca3af;">Nenhum tipo encontrado</div>');
+      updateDevTipoLabel();
+    }
+
+    function selectAllDevTipos(all) {
+      const checks = document.querySelectorAll('#devTipoMenu input[type="checkbox"]');
+      checks.forEach(ch => { ch.checked = all; });
+      onDevTipoCheckboxChange();
+    }
+
+    function onDevTipoCheckboxChange() {
+      const checks = [...document.querySelectorAll('#devTipoMenu input[type="checkbox"]')];
+      const chosen = checks.filter(ch => ch.checked).map(ch => ch.value);
+      SELECTED_DEV_TIPOS = chosen.length === checks.length ? [] : chosen;
+      updateDevTipoLabel();
+      renderDevolucoes();
+    }
+
+    function updateDevTipoLabel() {
+      const lbl = document.getElementById('devTipoLabel');
+      const btn = document.getElementById('devTipoBtn');
+      if (!lbl || !btn) return;
+      if (!SELECTED_DEV_TIPOS.length) {
+        lbl.textContent = 'Todos';
+        btn.classList.remove('has-val');
+      } else if (SELECTED_DEV_TIPOS.length === 1) {
+        lbl.textContent = SELECTED_DEV_TIPOS[0];
+        btn.classList.add('has-val');
+      } else {
+        lbl.textContent = `${SELECTED_DEV_TIPOS.length} selecionados`;
+        btn.classList.add('has-val');
+      }
+    }
+
     function initFilters() {
-      populateSelect('devTipo', RAW.formDevolucao.map(r => getField(r, ['Tipo de ocorrência:', 'Motivo da devolução:', 'Tipo de ocorrência'])));
+      buildDevTipoMultiSelect(RAW.formDevolucao.map(r => getField(r, ['Tipo de ocorrência:', 'Motivo da devolução:', 'Tipo de ocorrência'])));
       populateSelect('devTransp', RAW.formDevolucao.map(r => getField(r, ['Transportadora:', 'Transportadora'])));
       populateSelect('devStatus', RAW.formDevolucao.map(r => getField(r, ['Status:', 'Status'])));
       populateSelect('devMotorista', RAW.formDevolucao.map(r => getField(r, ['Nome do motorista:', 'Motorista:'])));
@@ -855,7 +1085,6 @@
         const desc = normStr(getField(r, ['Descrição:', 'Descrição do item:']));
         return cod && desc ? `${cod} - ${desc}` : (desc || cod);
       }));
-      populateSelect('devMotivoSis', RAW.baseDevolucao.map(r => getField(r, ['MONTIVO', 'MOTIVO'])));
 
       populateSelect('extFilial', RAW.formAudExterna.map(r => getField(r, ['Filial:', 'Filial'])));
 
@@ -866,32 +1095,38 @@
     }
 
     // =========================================================================
-    // 1. RENDER DEVOLUÇÕES + CONCILIAÇÃO + MOTORISTAS + PRODUTOS
+    // 1. RENDER DEVOLUÇÕES
     // =========================================================================
     function resetDevFilters() {
-      ['devStart','devEnd','devTipo','devTransp','devStatus','devMotorista','devProduto','devMotivoSis','devBuscaCarga'].forEach(id => {
+      ['devStart','devEnd','devTransp','devStatus','devMotorista','devProduto'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
-      renderDevolucoes();
+      SELECTED_DEV_TIPOS = [];
+      selectAllDevTipos(false);
+      clearTabFilters('devolucoes');
     }
 
     function renderDevolucoes() {
       const fStart = document.getElementById('devStart').value;
       const fEnd = document.getElementById('devEnd').value;
-      const fTipo = document.getElementById('devTipo').value;
       const fTransp = document.getElementById('devTransp').value;
       const fStatus = document.getElementById('devStatus').value;
       const fMot = document.getElementById('devMotorista').value;
       const fProd = document.getElementById('devProduto').value;
+      const cf = TAB_FILTERS.devolucoes;
 
       const rows = RAW.formDevolucao.filter(r => {
         const dt = parseDateISO(getField(r, ['Data:', 'Data da devolução:', 'Carimbo de data/hora']));
         if (fStart && dt && dt < fStart) return false;
         if (fEnd && dt && dt > fEnd) return false;
-        if (fTipo && normStr(getField(r, ['Tipo de ocorrência:', 'Motivo da devolução:'])) !== fTipo) return false;
+        if (cf.ym && (!dt || dt.slice(0, 7) !== cf.ym)) return false;
+        const tipoVal = normStr(getField(r, ['Tipo de ocorrência:', 'Motivo da devolução:']));
+        if (SELECTED_DEV_TIPOS.length > 0 && !SELECTED_DEV_TIPOS.includes(tipoVal)) return false;
+        if (!matchesTabTipo('devolucoes', tipoVal.toUpperCase(), true)) return false;
         if (fTransp && normStr(getField(r, ['Transportadora:', 'Transportadora'])) !== fTransp) return false;
-        if (fStatus && normStr(getField(r, ['Status:', 'Status'])) !== fStatus) return false;
+        const stVal = normStr(getField(r, ['Status:', 'Status', 'Situação:', 'Situação', 'Status faturamento:', 'Faturamento:']));
+        if (fStatus && stVal !== fStatus) return false;
         return true;
       });
 
@@ -905,7 +1140,7 @@
         const qtd = parseNum(getField(r, ['Quantidade:', 'Qtd:']));
         const tipo = normStr(getField(r, ['Tipo de ocorrência:', 'Motivo da devolução:'])) || 'Outros';
         const resp = normStr(getField(r, ['Responsabilidade:', 'Responsabilidade'])).toUpperCase();
-        const status = normStr(getField(r, ['Status:', 'Status'])).toUpperCase();
+        const status = normStr(getField(r, ['Status:', 'Status', 'Situação:', 'Situação', 'Status faturamento:', 'Faturamento:', 'Cobrança:'])).toUpperCase();
         const dt = parseDateISO(getField(r, ['Data:', 'Data da devolução:', 'Carimbo de data/hora']));
 
         vlrTotal += vlr;
@@ -917,10 +1152,27 @@
 
         tipoCounts[tipo] = (tipoCounts[tipo] || 0) + 1;
 
+        const nfFatRaw = normStr(getField(r, [
+          'NÚMERO DA NOTA FISCAL FATURADA:',
+          'Número da nota fiscal faturada:',
+          'Número da nota fiscal faturada',
+          'Nº da nota fiscal faturada:',
+          'Nota fiscal faturada:',
+          'NF faturada:',
+          'Nº NF faturada:'
+        ]));
+        const nfFatNum = parseNum(nfFatRaw);
+        const temNfFaturada = nfFatNum > 0 || (nfFatRaw !== '' && nfFatRaw !== '0' && nfFatRaw !== '-');
+
         if (resp.includes('TRANSPORTADORA')) {
           vlrDescTransp += vlr;
-          if (status.includes('FATURAD')) vlrFatTransp += vlr;
-          else vlrPendFat += vlr;
+          if (temNfFaturada) {
+            vlrFatTransp += vlr;
+          } else {
+            vlrPendFat += vlr;
+          }
+        } else if (temNfFaturada) {
+          vlrFatTransp += vlr;
         } else if (resp.includes('CD') || resp.includes('PERDA')) {
           vlrErroCd += vlr;
         }
@@ -954,6 +1206,16 @@
         },
         options: {
           responsive: true, maintainAspectRatio: false, cutout: '52%',
+          onClick: (_ev, elems) => {
+            if (!elems || !elems.length) return;
+            const fullLabel = (tLabels[elems[0].index] || '').toUpperCase();
+            let code = fullLabel;
+            if (fullLabel.includes('FALTA')) code = 'FALTA';
+            else if (fullLabel.includes('SOBRA')) code = 'SOBRA';
+            else if (fullLabel.includes('AVARIA')) code = 'AVARIA';
+            else if (fullLabel.includes('QUALIDADE') || fullLabel.includes('VENCID')) code = 'QUALIDADE';
+            toggleTabFilter('devolucoes', 'tipoOc', code);
+          },
           layout: { padding: 10 },
           plugins: {
             legend: { position: 'right', labels: { color: '#d1d5db', font: { size: 10 }, boxWidth: 14, padding: 8 } },
@@ -1010,6 +1272,11 @@
         },
         options: {
           responsive: true, maintainAspectRatio: false, layout: { padding: { top: 24, right: 16, left: 8 } },
+          onClick: (_ev, elems) => {
+            if (!elems || !elems.length) return;
+            const item = sortedMonths[elems[0].index];
+            if (item && item.ym) toggleTabFilter('devolucoes', 'ym', item.ym);
+          },
           plugins: {
             legend: { display: false },
             datalabels: {
@@ -1034,6 +1301,11 @@
         },
         options: {
           responsive: true, maintainAspectRatio: false, layout: { padding: { top: 24, right: 16, left: 8 } },
+          onClick: (_ev, elems) => {
+            if (!elems || !elems.length) return;
+            const item = sortedMonths[elems[0].index];
+            if (item && item.ym) toggleTabFilter('devolucoes', 'ym', item.ym);
+          },
           plugins: {
             legend: { display: false },
             datalabels: {
@@ -1101,42 +1373,129 @@
     // =========================================================================
     function resetExtFilters() {
       ['extFilial','extStart','extEnd'].forEach(id => document.getElementById(id).value = '');
-      renderExterna();
+      clearTabFilters('externa');
     }
 
     function renderExterna() {
       const fFilial = document.getElementById('extFilial').value;
       const fStart = document.getElementById('extStart').value;
       const fEnd = document.getElementById('extEnd').value;
+      const cf = TAB_FILTERS.externa;
 
-      const rows = RAW.formAudExterna.filter(r => {
+      // 1) Base de linhas no recorte global da aba (Filial + Período + Mês clicado)
+      //    Usada para identificar TODAS as cargas auditadas (independente de filtro de tipo de ocorrência)
+      //    e para calcular os indicadores completos por Auditor (cargas c/ ocorrência vs sem ocorrência e valor auditado).
+      const scopeRows = RAW.formAudExterna.filter(r => {
         const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora']));
         if (fStart && dt && dt < fStart) return false;
         if (fEnd && dt && dt > fEnd) return false;
+        if (cf.ym && (!dt || dt.slice(0, 7) !== cf.ym)) return false;
         if (fFilial && normStr(getField(r, ['Filial:'])) !== fFilial) return false;
         return true;
       });
 
-      const auditedKeys = new Set();
-      const auditedCargasOnly = new Set();
+      // Mapa de valor por carga da Base_Cargas_Externa (para cruzar valor auditado por auditor)
+      const baseCargaValorMap = {};
+      const baseCargaKeyValorMap = {};
+      RAW.baseCargasExterna.forEach(c => {
+        const codCarga = normStr(getField(c, ['Código Carga', 'Carga']));
+        if (!codCarga) return;
+        const mesNum = monthIndexFromName(getField(c, ['Mês']));
+        const ano = normStr(getField(c, ['Ano']));
+        const vlr = parseNum(getField(c, ['Valor Total']));
+        baseCargaValorMap[codCarga] = (baseCargaValorMap[codCarga] || 0) + vlr;
+        if (mesNum && ano) {
+          const k = `${codCarga}|${mesNum}|${ano}`;
+          baseCargaKeyValorMap[k] = (baseCargaKeyValorMap[k] || 0) + vlr;
+        }
+      });
+
+      // Cargas auditadas em todo o recorte (Filial + Período) — corrige o bug de "não auditado" ao filtrar Sobra/Falta/Avaria/Sem Ocorrência
+      const allAuditedKeys = new Set();
+      const allAuditedCargasOnly = new Set();
       const activeMonthYears = new Set();
 
+      // Estatísticas completas por Auditor no recorte (Filial + Período)
+      const auditorStats = {};
+
+      scopeRows.forEach(r => {
+        const dtIso = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora']));
+        const carga = normStr(getField(r, ['Número da carga:']));
+        const mesNum = monthIndexFromName(getField(r, ['Mês'])) || (dtIso ? parseInt(dtIso.slice(5, 7), 10) : 0);
+        const ano = normStr(getField(r, ['Ano'])) || (dtIso ? dtIso.slice(0, 4) : '');
+
+        if (carga) {
+          allAuditedCargasOnly.add(carga);
+          allAuditedKeys.add(`${carga}|${mesNum}|${ano}`);
+        }
+        if (mesNum && ano) activeMonthYears.add(`${mesNum}|${ano}`);
+
+        const tipoRaw = normStr(getField(r, ['Tipo de ocorrência:']));
+        const tUp = tipoRaw.toUpperCase();
+        const vlrDiv = parseNum(getField(r, ['Valor da divergência:']));
+        const hasError = (tUp !== '' && !tUp.includes('SEM')) || vlrDiv > 0;
+        const auditor = normStr(getField(r, ['Fiscal da auditoria:'])) || 'Não informado';
+
+        if (!auditorStats[auditor]) {
+          auditorStats[auditor] = {
+            name: auditor,
+            allCargas: new Set(),
+            errCargas: new Set(),
+            countedValKeys: new Set(),
+            vlrAuditado: 0,
+            vlrDiv: 0
+          };
+        }
+        const st = auditorStats[auditor];
+        st.vlrDiv += vlrDiv;
+
+        if (carga) {
+          const cKey = `${carga}|${mesNum}|${ano}`;
+          st.allCargas.add(cKey);
+          if (hasError) st.errCargas.add(cKey);
+
+          if (!st.countedValKeys.has(cKey)) {
+            st.countedValKeys.add(cKey);
+            const vCarga = (mesNum && ano && baseCargaKeyValorMap[cKey] !== undefined)
+              ? baseCargaKeyValorMap[cKey]
+              : (baseCargaValorMap[carga] || 0);
+            st.vlrAuditado += vCarga;
+          }
+        }
+      });
+
+      // 2) Linhas visíveis após aplicar também os cliques interativos da própria aba Aud. Externa (tipoOc / extAuditor)
+      const rows = scopeRows.filter(r => {
+        const tipoRaw = normStr(getField(r, ['Tipo de ocorrência:']));
+        const tUp = tipoRaw.toUpperCase();
+        const vlrD = parseNum(getField(r, ['Valor da divergência:']));
+        const hasErr = (!tUp.includes('SEM') && tUp !== '') || vlrD > 0;
+        if (!matchesTabTipo('externa', tUp, hasErr)) return false;
+        if (cf.extAuditor) {
+          const aud = normStr(getField(r, ['Fiscal da auditoria:'])) || 'Não informado';
+          if (aud !== cf.extAuditor) return false;
+        }
+        return true;
+      });
+
+      const filteredAuditedKeys = new Set();
+      const filteredAuditedCargasOnly = new Set();
       let vlrDivTotal = 0;
       const tipoCounts = { 'Sem ocorrências': 0, 'Sobra': 0, 'Falta': 0, 'Avaria': 0 };
       const confMap = {};
-      const audMap = {};
+      const audErrMap = {};
       const itemMap = {};
 
       rows.forEach(r => {
+        const dtIso = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora']));
         const carga = normStr(getField(r, ['Número da carga:']));
-        const mesNum = monthIndexFromName(getField(r, ['Mês'])) || (parseDateISO(getField(r, ['Data da auditoria:'])) ? parseInt(parseDateISO(getField(r, ['Data da auditoria:'])).slice(5, 7), 10) : 0);
-        const ano = normStr(getField(r, ['Ano'])) || (parseDateISO(getField(r, ['Data da auditoria:'])) ? parseDateISO(getField(r, ['Data da auditoria:'])).slice(0, 4) : '');
+        const mesNum = monthIndexFromName(getField(r, ['Mês'])) || (dtIso ? parseInt(dtIso.slice(5, 7), 10) : 0);
+        const ano = normStr(getField(r, ['Ano'])) || (dtIso ? dtIso.slice(0, 4) : '');
 
         if (carga) {
-          auditedCargasOnly.add(carga);
-          auditedKeys.add(`${carga}|${mesNum}|${ano}`);
+          filteredAuditedCargasOnly.add(carga);
+          filteredAuditedKeys.add(`${carga}|${mesNum}|${ano}`);
         }
-        if (mesNum && ano) activeMonthYears.add(`${mesNum}|${ano}`);
 
         const tipoRaw = normStr(getField(r, ['Tipo de ocorrência:']));
         const tUp = tipoRaw.toUpperCase();
@@ -1158,8 +1517,8 @@
           confMap[conf].erros += 1;
           confMap[conf].vlr += vlrDiv;
 
-          if (!audMap[auditor]) audMap[auditor] = new Set();
-          if (carga) audMap[auditor].add(carga);
+          if (!audErrMap[auditor]) audErrMap[auditor] = new Set();
+          if (carga) audErrMap[auditor].add(carga);
 
           const cod = normStr(getField(r, ['Código do produto:']));
           const desc = normStr(getField(r, ['Descrição do item:']));
@@ -1172,23 +1531,33 @@
         }
       });
 
+      // Cálculo de Valor Auditado (respeitando filtro ativo) vs Valor Não Auditado (cargas da Base_Cargas_Externa que NÃO estão em Form_Aud_Externa)
       let vlrAuditado = 0, qtdCargasAud = 0;
       let vlrNaoAuditado = 0, qtdCargasNaoAud = 0;
+      const hasSubFilter = Boolean(cf.tipoOc || cf.extAuditor);
 
       RAW.baseCargasExterna.forEach(c => {
         const codCarga = normStr(getField(c, ['Código Carga', 'Carga']));
         if (!codCarga) return;
+        const cFilial = normStr(getField(c, ['Filial:', 'Filial']));
+        if (fFilial && cFilial && cFilial !== fFilial) return;
+
         const mesNum = monthIndexFromName(getField(c, ['Mês']));
         const ano = normStr(getField(c, ['Ano']));
         const vlr = parseNum(getField(c, ['Valor Total']));
 
         if (activeMonthYears.size > 0 && mesNum && ano && !activeMonthYears.has(`${mesNum}|${ano}`)) return;
 
-        const isAudited = auditedKeys.has(`${codCarga}|${mesNum}|${ano}`) || (auditedCargasOnly.has(codCarga) && (!mesNum || !ano));
-        if (isAudited) {
+        const isAuditedInScope = allAuditedKeys.has(`${codCarga}|${mesNum}|${ano}`) || (allAuditedCargasOnly.has(codCarga) && (!mesNum || !ano));
+        const isAuditedInFilter = hasSubFilter
+          ? (filteredAuditedKeys.has(`${codCarga}|${mesNum}|${ano}`) || (filteredAuditedCargasOnly.has(codCarga) && (!mesNum || !ano)))
+          : isAuditedInScope;
+
+        if (isAuditedInFilter) {
           vlrAuditado += vlr;
           qtdCargasAud += 1;
-        } else {
+        }
+        if (!isAuditedInScope) {
           vlrNaoAuditado += vlr;
           qtdCargasNaoAud += 1;
         }
@@ -1205,6 +1574,7 @@
       document.getElementById('extAcuracidade').textContent = fmtPct(acuracidade);
       document.getElementById('extPctErros').textContent = fmtPct(pctErros);
 
+      // Gráfico Donut: Resultado auditoria
       document.getElementById('extDonutTotal').textContent = 'Total: ' + fmtInt(rows.length);
       renderChart('chartExtResultado', {
         type: 'doughnut',
@@ -1215,6 +1585,15 @@
         options: {
           responsive: true, maintainAspectRatio: false, cutout: '54%',
           layout: { padding: 10 },
+          onClick: (_ev, elems) => {
+            if (!elems || !elems.length) return;
+            const cat = Object.keys(tipoCounts)[elems[0].index];
+            if (!cat) return;
+            if (cat.toUpperCase().includes('SOBRA')) toggleTabFilter('externa', 'tipoOc', 'SOBRA');
+            else if (cat.toUpperCase().includes('FALTA')) toggleTabFilter('externa', 'tipoOc', 'FALTA');
+            else if (cat.toUpperCase().includes('AVARIA')) toggleTabFilter('externa', 'tipoOc', 'AVARIA');
+            else toggleTabFilter('externa', 'tipoOc', 'SEM OCORRÊNCIA');
+          },
           plugins: {
             legend: { position: 'bottom', labels: { color: '#d1d5db', padding: 14 } },
             datalabels: { display: false }
@@ -1222,7 +1601,8 @@
         }
       });
 
-      const audSorted = Object.entries(audMap).map(([name, setCargas]) => ({ name, qtd: setCargas.size })).sort((a, b) => b.qtd - a.qtd).slice(0, 10);
+      // Gráfico Original: Cargas com Ocorrências por Auditor (Amarelo #eab308)
+      const audSorted = Object.entries(audErrMap).map(([name, setCargas]) => ({ name, qtd: setCargas.size })).sort((a, b) => b.qtd - a.qtd).slice(0, 10);
       renderChart('chartExtAuditores', {
         type: 'bar',
         data: {
@@ -1231,6 +1611,11 @@
         },
         options: {
           indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 32 } },
+          onClick: (_ev, elems) => {
+            if (!elems || !elems.length) return;
+            const item = audSorted[elems[0].index];
+            if (item && item.name) toggleTabFilter('externa', 'extAuditor', item.name);
+          },
           plugins: {
             legend: { display: false },
             datalabels: {
@@ -1239,6 +1624,140 @@
             }
           },
           scales: { x: { grace: '15%', ticks: { color: '#9ca3af' }, grid: { color: '#232730' } }, y: { ticks: { color: '#e5e7eb' }, grid: { display: false } } }
+        }
+      });
+
+      // NOVO GRÁFICO 1: % Cargas Auditadas com Ocorrência por Auditor (Ciano #06b6d4)
+      const audPctCargasList = Object.values(auditorStats)
+        .filter(s => s.allCargas.size > 0)
+        .map(s => ({
+          name: s.name,
+          totCargas: s.allCargas.size,
+          errCargas: s.errCargas.size,
+          pct: Number(((s.errCargas.size / s.allCargas.size) * 100).toFixed(2))
+        }))
+        .sort((a, b) => b.pct - a.pct || b.errCargas - a.errCargas)
+        .slice(0, 10);
+
+      renderChart('chartExtAudPctCargas', {
+        type: 'bar',
+        data: {
+          labels: audPctCargasList.map(a => a.name),
+          datasets: [{ label: '% Cargas c/ Ocorrência', data: audPctCargasList.map(a => a.pct), backgroundColor: '#06b6d4', borderRadius: 4 }]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 78 } },
+          onClick: (_ev, elems) => {
+            if (!elems || !elems.length) return;
+            const item = audPctCargasList[elems[0].index];
+            if (item && item.name) toggleTabFilter('externa', 'extAuditor', item.name);
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const it = audPctCargasList[ctx.dataIndex];
+                  return ` ${fmtPct(it.pct)} (${it.errCargas} de ${it.totCargas} cargas auditadas)`;
+                }
+              }
+            },
+            datalabels: {
+              color: '#f3f4f6', anchor: 'end', align: 'right', offset: 4, font: { weight: 'bold', size: 10.5 },
+              formatter: (_val, ctx) => {
+                const it = audPctCargasList[ctx.dataIndex];
+                return `${fmtPct(it.pct)} (${it.errCargas}/${it.totCargas})`;
+              }
+            }
+          },
+          scales: {
+            x: { grace: '22%', ticks: { color: '#9ca3af', callback: v => v + '%' }, grid: { color: '#232730' } },
+            y: { ticks: { color: '#e5e7eb' }, grid: { display: false } }
+          }
+        }
+      });
+
+      // NOVO GRÁFICO 2: % Valor de Ocorrências sobre Valor Auditado por Auditor (Esmeralda #10b981)
+      const audPctValorList = Object.values(auditorStats)
+        .filter(s => s.vlrAuditado > 0)
+        .map(s => ({
+          name: s.name,
+          vlrAuditado: s.vlrAuditado,
+          vlrDiv: s.vlrDiv,
+          pct: Number(((s.vlrDiv / s.vlrAuditado) * 100).toFixed(2))
+        }))
+        .sort((a, b) => b.pct - a.pct || b.vlrDiv - a.vlrDiv)
+        .slice(0, 10);
+
+      renderChart('chartExtAudPctValor', {
+        type: 'bar',
+        data: {
+          labels: audPctValorList.map(a => a.name),
+          datasets: [{ label: '% Valor Ocorrência / Auditado', data: audPctValorList.map(a => a.pct), backgroundColor: '#10b981', borderRadius: 4 }]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 56 } },
+          onClick: (_ev, elems) => {
+            if (!elems || !elems.length) return;
+            const item = audPctValorList[elems[0].index];
+            if (item && item.name) toggleTabFilter('externa', 'extAuditor', item.name);
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const it = audPctValorList[ctx.dataIndex];
+                  return ` ${fmtPct(it.pct)} (${fmtBRL(it.vlrDiv)} de ${fmtBRL(it.vlrAuditado, 0)})`;
+                }
+              }
+            },
+            datalabels: {
+              color: '#f3f4f6', anchor: 'end', align: 'right', offset: 4, font: { weight: 'bold', size: 10.5 },
+              formatter: (val) => fmtPct(val)
+            }
+          },
+          scales: {
+            x: { grace: '18%', ticks: { color: '#9ca3af', callback: v => v + '%' }, grid: { color: '#232730' } },
+            y: { ticks: { color: '#e5e7eb' }, grid: { display: false } }
+          }
+        }
+      });
+
+      // NOVO GRÁFICO 3: Quantidade de Cargas Auditadas Sem Ocorrência por Auditor (Violeta #8b5cf6)
+      const audSemOcList = Object.values(auditorStats)
+        .map(s => {
+          const semOcCount = [...s.allCargas].filter(cKey => !s.errCargas.has(cKey)).length;
+          return { name: s.name, qtd: semOcCount };
+        })
+        .filter(a => a.qtd > 0)
+        .sort((a, b) => b.qtd - a.qtd)
+        .slice(0, 10);
+
+      renderChart('chartExtAudSemOc', {
+        type: 'bar',
+        data: {
+          labels: audSemOcList.map(a => a.name),
+          datasets: [{ label: 'Cargas Sem Ocorrência', data: audSemOcList.map(a => a.qtd), backgroundColor: '#8b5cf6', borderRadius: 4 }]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 36 } },
+          onClick: (_ev, elems) => {
+            if (!elems || !elems.length) return;
+            const item = audSemOcList[elems[0].index];
+            if (item && item.name) toggleTabFilter('externa', 'extAuditor', item.name);
+          },
+          plugins: {
+            legend: { display: false },
+            datalabels: {
+              color: '#f3f4f6', anchor: 'end', align: 'right', offset: 4, font: { weight: 'bold', size: 11 },
+              formatter: (val) => fmtInt(val)
+            }
+          },
+          scales: {
+            x: { grace: '15%', ticks: { color: '#9ca3af' }, grid: { color: '#232730' } },
+            y: { ticks: { color: '#e5e7eb' }, grid: { display: false } }
+          }
         }
       });
 
@@ -1277,7 +1796,7 @@
     // =========================================================================
     function resetLojaFilters() {
       ['lojaFilial','lojaBloco','lojaStart','lojaEnd','lojaExpedicao'].forEach(id => document.getElementById(id).value = '');
-      renderLoja();
+      clearTabFilters('loja');
     }
 
     function cleanLojaRows(rawRows) {
@@ -1285,10 +1804,8 @@
       return (rawRows || []).filter(r => {
         const tipo = normStr(getField(r, ['Tipo de ocorrência:'])).toUpperCase();
         const filial = normStr(getField(r, ['Filial:'])).toUpperCase();
-        // Ignora eventuais linhas de TOTAL / SUBTOTAL na planilha
         if (tipo.startsWith('TOTAL') || filial.startsWith('TOTAL') || tipo === 'SOMA') return false;
 
-        // Deduplica linhas 100% idênticas (mesmo carimbo, etiqueta, carga, produto, ocorrência e quantidades)
         const ts = normStr(getField(r, ['Carimbo de data/hora']));
         const etq = normStr(getField(r, ['Número da etiqueta máster:']));
         const carga = normStr(getField(r, ['Número da carga:']));
@@ -1308,7 +1825,6 @@
       const paletesTot = new Set();
       const paletesDiv = new Set();
       let volAud = 0, volFaltas = 0, volSobras = 0, volOutrosErr = 0, volSemOc = 0;
-      const debugTipos = {};
 
       subset.forEach((r, idx) => {
         const etq = normStr(getField(r, ['Número da etiqueta máster:'])) || `ROW_${idx}`;
@@ -1318,12 +1834,9 @@
         const tipoRaw = normStr(getField(r, ['Tipo de ocorrência:']));
         const tipo = tipoRaw.toUpperCase();
 
-        debugTipos[tipoRaw || '(Vazio)'] = (debugTipos[tipoRaw || '(Vazio)'] || 0) + vErrAbs;
-
         paletesTot.add(etq);
         volAud += vAud;
 
-        // Soma magnitude (ignorando sinais: faltas negativas + sobras positivas somam juntas)
         if (tipo === 'FALTA' || tipo === 'FALTAS' || tipo.startsWith('FALTA')) {
           volFaltas += vErrAbs;
           if (vErrAbs > 0) paletesDiv.add(etq);
@@ -1338,19 +1851,17 @@
         }
       });
 
-      // 1) Acuracidade BRUTA: soma faltas + sobras + outros erros (ignorando sinais)
       const divergenciaBruta = volFaltas + volSobras + volOutrosErr;
       const volDiv = divergenciaBruta;
       const acBruta = volAud > 0 ? Math.max(0, ((volAud - divergenciaBruta) / volAud) * 100) : 100;
 
-      // 2) Acuracidade LÍQUIDA: subtrai faltas de sobras (|Sobras - Faltas|)
       const divergenciaLiquida = Math.abs(volSobras - volFaltas) + volOutrosErr;
       const acLiquida = volAud > 0 ? Math.max(0, ((volAud - divergenciaLiquida) / volAud) * 100) : 100;
 
       return {
         paletesAud: paletesTot.size,
         paletesDiv: paletesDiv.size,
-        volAud, volDiv, volFaltas, volSobras, volSemOc, acBruta, acLiquida, debugTipos
+        volAud, volDiv, volFaltas, volSobras, volSemOc, acBruta, acLiquida
       };
     }
 
@@ -1360,20 +1871,27 @@
       const fStart = document.getElementById('lojaStart').value;
       const fEnd = document.getElementById('lojaEnd').value;
       const fExp = document.getElementById('lojaExpedicao').value;
+      const cf = TAB_FILTERS.loja;
 
       const cleanedLoja = cleanLojaRows(RAW.formAudLoja);
       const baseFiltered = cleanedLoja.filter(r => {
         const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora']));
         if (fStart && dt && dt < fStart) return false;
         if (fEnd && dt && dt > fEnd) return false;
+        if (cf.ym && (!dt || dt.slice(0, 7) !== cf.ym)) return false;
         if (fFilial && normStr(getField(r, ['Filial:'])) !== fFilial) return false;
         if (fExp && normStr(getField(r, ['Tipo de expedição:'])) !== fExp) return false;
+        const tipoUp = normStr(getField(r, ['Tipo de ocorrência:'])).toUpperCase();
+        const vErrAbs = Math.abs(parseNum(getField(r, ['Quantidade volume auditados com erro:'])));
+        const isDivRow = tipoUp.includes('FALTA') || tipoUp.includes('SOBRA') || vErrAbs > 0;
+        if (!matchesTabTipo('loja', tipoUp, isDivRow)) return false;
+        if (cf.lojaEstado === 'SEM_ERRO' && isDivRow) return false;
+        if (cf.lojaEstado === 'COM_ERRO' && !isDivRow) return false;
         return true;
       });
 
       const rows = baseFiltered.filter(r => !fBloco || normStr(getField(r, ['Bloco:'])).toUpperCase() === fBloco);
       const m = calcLojaMetrics(rows);
-      console.log('Aud. Loja - Soma por Tipo de ocorrência:', m.debugTipos);
 
       document.getElementById('lojaPaletesAud').textContent = fmtInt(m.paletesAud);
       document.getElementById('lojaPaletesDiv').textContent = fmtInt(m.paletesDiv);
@@ -1421,6 +1939,14 @@
         },
         options: {
           indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 65 } },
+          onClick: (_ev, elems) => {
+            if (!elems || !elems.length) return;
+            const lbl = ['Sem ocorrência', 'Sobras', 'Faltas'][elems[0].index];
+            if (!lbl) return;
+            if (lbl === 'Sobras') toggleTabFilter('loja', 'tipoOc', 'SOBRA');
+            else if (lbl === 'Faltas') toggleTabFilter('loja', 'tipoOc', 'FALTA');
+            else toggleTabFilter('loja', 'tipoOc', 'SEM OCORRÊNCIA');
+          },
           plugins: {
             legend: { display: false },
             datalabels: {
@@ -1445,6 +1971,10 @@
         options: {
           responsive: true, maintainAspectRatio: false, cutout: '54%',
           layout: { padding: 8 },
+          onClick: (_ev, elems) => {
+            if (!elems || !elems.length) return;
+            toggleTabFilter('loja', 'lojaEstado', elems[0].index === 0 ? 'SEM_ERRO' : 'COM_ERRO');
+          },
           plugins: {
             legend: { position: 'bottom', labels: { color: '#d1d5db', font: { size: 11 }, padding: 10 } },
             datalabels: { display: false }
@@ -1463,6 +1993,10 @@
         options: {
           responsive: true, maintainAspectRatio: false, cutout: '54%',
           layout: { padding: 8 },
+          onClick: (_ev, elems) => {
+            if (!elems || !elems.length) return;
+            toggleTabFilter('loja', 'lojaEstado', elems[0].index === 0 ? 'SEM_ERRO' : 'COM_ERRO');
+          },
           plugins: {
             legend: { position: 'bottom', labels: { color: '#d1d5db', font: { size: 11 }, padding: 10 } },
             datalabels: { display: false }
@@ -1499,18 +2033,20 @@
     // =========================================================================
     function resetAerFilters() {
       ['aerFilial','aerStart','aerEnd'].forEach(id => document.getElementById(id).value = '');
-      renderAereo();
+      clearTabFilters('aereo');
     }
 
     function renderAereo() {
       const fFilial = document.getElementById('aerFilial').value;
       const fStart = document.getElementById('aerStart').value;
       const fEnd = document.getElementById('aerEnd').value;
+      const cf = TAB_FILTERS.aereo;
 
       const rows = RAW.formAudAereo.filter(r => {
         const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Data da auditoria', 'Data:', 'Data', 'Carimbo de data/hora']));
         if (fStart && dt && dt < fStart) return false;
         if (fEnd && dt && dt > fEnd) return false;
+        if (cf.ym && (!dt || dt.slice(0, 7) !== cf.ym)) return false;
         if (fFilial && normStr(getField(r, ['Filial:', 'Filial', 'CD', 'Unidade'])) !== fFilial) return false;
         return true;
       });
@@ -1520,11 +2056,6 @@
       const cdMonthMap = {};
       const allYmSet = new Set();
       const yearsSet = new Set();
-
-      if (rows.length > 0) {
-        console.log('Form_Aud_Aereo keys:', Object.keys(rows[0]));
-        console.log('Form_Aud_Aereo row[0]:', JSON.stringify(rows[0]));
-      }
 
       rows.forEach(r => {
         const keys = Object.keys(r);
@@ -1539,10 +2070,7 @@
         const cd = normStr(getField(r, ['Filial:', 'Filial', 'CD', 'Unidade']) || findByTerms(['filial']) || findByTerms(['cd'])) || 'CD';
         const ruas = parseNum(getField(r, ['Quantidade de ruas auditadas:', 'Quantidade de ruas auditadas', 'Qtd. Ruas Aud.', 'Ruas auditadas', 'Qtd Ruas', 'Ruas']) || findByTerms(['rua'], ['endereco', 'diverg', 'valor']));
         const endAud = parseNum(getField(r, ['Soma de endereços auditados:', 'Quantidade de endereços auditados:', 'Endereços auditados:', 'Endereços auditados', 'End. Aud.', 'Qtd. Endereços Auditados', 'Endereços Auditados']) || findByTerms(['endereco', 'audit'], ['diverg', 'erro', 'nao', 'valor']) || findByTerms(['endereco'], ['diverg', 'erro', 'nao', 'valor']));
-        let endDiv = parseNum(getField(r, ['Quantidade de endereços com sobras:', 'Quantidade de endereços com sobras', 'Endereços com sobras:', 'Endereços com sobras']) || findByTerms(['endereco', 'sobra'], ['valor']) || findByTerms(['sobra'], ['valor', 'perc', 'pct']));
-        if (endAud > 0 && endDiv > endAud) {
-          console.warn('endDiv maior que endAud na linha, verifique as colunas:', Object.keys(r), r);
-        }
+        const endDiv = parseNum(getField(r, ['Quantidade de endereços com sobras:', 'Quantidade de endereços com sobras', 'Endereços com sobras:', 'Endereços com sobras']) || findByTerms(['endereco', 'sobra'], ['valor']) || findByTerms(['sobra'], ['valor', 'perc', 'pct']));
         const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Data da auditoria', 'Data:', 'Data', 'Carimbo de data/hora']) || findByTerms(['data']));
 
         ruasTot += ruas; endAudTot += endAud; endDivTot += endDiv;
@@ -1591,6 +2119,10 @@
         options: {
           responsive: true, maintainAspectRatio: false,
           layout: { padding: 10 },
+          onClick: (_ev, elems) => {
+            if (!elems || !elems.length) return;
+            toggleTabFilter('aereo', 'tipoOc', elems[0].index === 0 ? 'SEM OCORRÊNCIA' : 'SOBRA');
+          },
           plugins: {
             legend: { position: 'bottom', labels: { color: '#d1d5db', padding: 16 } },
             datalabels: { display: false }
@@ -1602,14 +2134,13 @@
       const multiYear = yearsSet.size > 1;
       const labelsYm = sortedYms.map(ym => {
         const [y, m] = ym.split('-');
-        const mName = multiYear ? `${MESES_CURTO[parseInt(m, 10) - 1]}/${y.slice(2)}` : MESES_PT[parseInt(m, 10) - 1];
-        return mName;
+        return multiYear ? `${MESES_CURTO[parseInt(m, 10) - 1]}/${y.slice(2)}` : MESES_PT[parseInt(m, 10) - 1];
       });
 
       const palette = ['#0095ff', '#10b981', '#f59e0b', '#e11d24', '#a855f7'];
       const cds = Object.keys(cdMonthMap).sort();
-
       const lineAligns = ['top', 'bottom', 'right', 'left', 'top'];
+
       renderChart('chartAerLinhaAc', {
         type: 'line',
         data: {
