@@ -575,6 +575,27 @@
       }
     }
     if (typeof ChartDataLabels !== 'undefined') Chart.register(ChartDataLabels);
+    function barDataLabelsConfig(orientation = 'y', totalRef = 0, mode = 'int') {
+      return {
+        display: true,
+        anchor: 'end',
+        align: orientation === 'y' ? 'right' : 'top',
+        offset: 4,
+        clamp: true,
+        clip: false,
+        color: '#e5e7eb',
+        font: { size: 11, weight: '600' },
+        formatter: (val, ctx) => {
+          const n = Number(val || 0);
+          const dataArr = ctx.dataset.data.map(v => Number(v || 0));
+          const sum = totalRef > 0 ? totalRef : dataArr.reduce((a, b) => a + b, 0);
+          const pct = sum > 0 ? ((n / sum) * 100).toFixed(1).replace('.', ',') + '%' : '0,0%';
+          if (mode === 'brl') return `${fmtBRL(n, 0)} (${pct})`;
+          if (mode === 'pct') return `${n.toFixed(2).replace('.', ',')}%`;
+          return `${fmtInt(n)} (${pct})`;
+        }
+      };
+    }
     function renderChart(id, config) {
       if (CHARTS[id]) CHARTS[id].destroy();
       const ctx = document.getElementById(id);
@@ -979,7 +1000,8 @@
 
       renderChart('chartExtResultado', { type: 'doughnut', data: { labels: Object.keys(tipoCounts), datasets: [{ data: Object.values(tipoCounts), backgroundColor: ['#0077c8', '#64748b', '#e11d24', '#f59e0b'], borderWidth: 1.5, borderColor: '#181b20' }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '54%', plugins: { legend: { position: 'bottom', labels: { color: '#d1d5db' } }, datalabels: { display: false } } } });
       const audSorted = Object.entries(audErrMap).map(([name, setCargas]) => ({ name, qtd: setCargas.size })).sort((a, b) => b.qtd - a.qtd).slice(0, 10);
-      renderChart('chartExtAuditores', { type: 'bar', data: { labels: audSorted.map(a => a.name), datasets: [{ data: audSorted.map(a => a.qtd), backgroundColor: '#eab308', borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false } } } });
+      const totalAudErros = Object.values(audErrMap).reduce((s, setC) => s + setC.size, 0);
+      renderChart('chartExtAuditores', { type: 'bar', data: { labels: audSorted.map(a => a.name), datasets: [{ data: audSorted.map(a => a.qtd), backgroundColor: '#eab308', borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 76 } }, plugins: { legend: { display: false }, datalabels: barDataLabelsConfig('y', totalAudErros, 'int') }, scales: { x: { grace: '12%' } } } });
 
       const audBase = Object.values(audStats).filter(a => a.aud !== 'Não informado').map(a => ({
         aud: a.aud,
@@ -989,13 +1011,13 @@
       }));
 
       const audPctCargas = [...audBase].sort((a, b) => b.pctCargas - a.pctCargas).slice(0, 10);
-      renderChart('chartExtAudPctCargas', { type: 'bar', data: { labels: audPctCargas.map(a => a.aud), datasets: [{ data: audPctCargas.map(a => a.pctCargas), backgroundColor: '#38bdf8', borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false } } } });
+      renderChart('chartExtAudPctCargas', { type: 'bar', data: { labels: audPctCargas.map(a => a.aud), datasets: [{ data: audPctCargas.map(a => a.pctCargas), backgroundColor: '#38bdf8', borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 56 } }, plugins: { legend: { display: false }, datalabels: barDataLabelsConfig('y', 0, 'pct') }, scales: { x: { grace: '12%' } } } });
 
       const audPctValor = [...audBase].sort((a, b) => b.pctValor - a.pctValor).slice(0, 10);
-      renderChart('chartExtAudPctValor', { type: 'bar', data: { labels: audPctValor.map(a => a.aud), datasets: [{ data: audPctValor.map(a => a.pctValor), backgroundColor: '#10b981', borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false } } } });
+      renderChart('chartExtAudPctValor', { type: 'bar', data: { labels: audPctValor.map(a => a.aud), datasets: [{ data: audPctValor.map(a => a.pctValor), backgroundColor: '#10b981', borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 56 } }, plugins: { legend: { display: false }, datalabels: barDataLabelsConfig('y', 0, 'pct') }, scales: { x: { grace: '12%' } } } });
 
       const audSemOc = [...audBase].sort((a, b) => b.semOc - a.semOc).slice(0, 10);
-      renderChart('chartExtAudSemOc', { type: 'bar', data: { labels: audSemOc.map(a => a.aud), datasets: [{ data: audSemOc.map(a => a.semOc), backgroundColor: '#8b5cf6', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false } } } });
+      renderChart('chartExtAudSemOc', { type: 'bar', data: { labels: audSemOc.map(a => a.aud), datasets: [{ data: audSemOc.map(a => a.semOc), backgroundColor: '#8b5cf6', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 24 } }, plugins: { legend: { display: false }, datalabels: barDataLabelsConfig('x', 0, 'int') }, scales: { y: { grace: '15%' } } } });
 
       const confList = Object.values(confMap).sort((a, b) => b.erros - a.erros), totConfErros = confList.reduce((s, x) => s + x.erros, 0), totConfVlr = confList.reduce((s, x) => s + x.vlr, 0);
       document.getElementById('tblExtConferentes').innerHTML = confList.map(c => `<tr><td>${c.conf}</td><td class="num">${fmtInt(c.erros)}</td><td class="num">${fmtBRL(c.vlr)}</td><td class="num">${fmtPct(totConfVlr > 0 ? (c.vlr / totConfVlr) * 100 : 0)}</td></tr>`).join('');
@@ -1020,7 +1042,7 @@
       const m = calcLojaMetrics(rows);
       document.getElementById('lojaPaletesAud').textContent = fmtInt(m.paletesAud); document.getElementById('lojaPaletesDiv').textContent = fmtInt(m.paletesDiv); document.getElementById('lojaVolAud').textContent = fmtInt(m.volAud); document.getElementById('lojaVolDiv').textContent = fmtInt(m.volDiv); document.getElementById('lojaVolFaltas').textContent = fmtInt(m.volFaltas); document.getElementById('lojaVolSobras').textContent = fmtInt(m.volSobras); document.getElementById('lojaAcBruta').textContent = fmtPct(m.acBruta); document.getElementById('lojaAcLiquida').textContent = fmtPct(m.acLiquida);
       const volOk = Math.max(0, m.volAud - m.volDiv); document.getElementById('lojaVolChartTotal').textContent = 'Total: ' + fmtInt(m.volAud);
-      renderChart('chartLojaVolumes', { type: 'bar', data: { labels: ['Sem ocorrência', 'Sobras', 'Faltas'], datasets: [{ data: [volOk, m.volSobras, m.volFaltas], backgroundColor: ['#0095ff', '#eab308', '#e11d24'], borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false } } } });
+      renderChart('chartLojaVolumes', { type: 'bar', data: { labels: ['Sem ocorrência', 'Sobras', 'Faltas'], datasets: [{ data: [volOk, m.volSobras, m.volFaltas], backgroundColor: ['#0095ff', '#eab308', '#e11d24'], borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 86 } }, plugins: { legend: { display: false }, datalabels: barDataLabelsConfig('y', m.volAud, 'int') }, scales: { x: { grace: '14%' } } } });
       renderChart('chartLojaVolPizza', { type: 'doughnut', data: { labels: ['Sem erros', 'Com erros'], datasets: [{ data: [volOk, m.volDiv], backgroundColor: ['#0095ff', '#1e3a8a'], borderWidth: 1.5, borderColor: '#181b20' }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '54%', plugins: { legend: { position: 'bottom', labels: { color: '#d1d5db' } }, datalabels: { display: false } } } });
       const palOk = Math.max(0, m.paletesAud - m.paletesDiv); document.getElementById('lojaPalChartTotal').textContent = 'Total: ' + fmtInt(m.paletesAud);
       renderChart('chartLojaPaletes', { type: 'doughnut', data: { labels: ['OK', 'Divergência'], datasets: [{ data: [palOk, m.paletesDiv], backgroundColor: ['#0095ff', '#e11d24'], borderWidth: 1.5, borderColor: '#181b20' }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '54%', plugins: { legend: { position: 'bottom', labels: { color: '#d1d5db' } }, datalabels: { display: false } } } });
@@ -1115,7 +1137,7 @@
       document.getElementById('recDonutTotal').textContent = 'Total: ' + fmtInt(rows.length);
       renderChart('chartRecTipo', { type: 'doughnut', data: { labels: Object.keys(tipoMap), datasets: [{ data: Object.values(tipoMap), backgroundColor: ['#0077c8', '#e11d24', '#f59e0b', '#10b981', '#8b5cf6'], borderWidth: 1.5, borderColor: '#181b20' }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '54%', plugins: { legend: { position: 'bottom', labels: { color: '#d1d5db' } }, datalabels: { display: false } } } });
       const fSorted = Object.entries(fiscalMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
-      renderChart('chartRecFiscal', { type: 'bar', data: { labels: fSorted.map(x => x[0]), datasets: [{ data: fSorted.map(x => x[1]), backgroundColor: '#38bdf8', borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false } } } });
+      renderChart('chartRecFiscal', { type: 'bar', data: { labels: fSorted.map(x => x[0]), datasets: [{ data: fSorted.map(x => x[1]), backgroundColor: '#38bdf8', borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 92 } }, plugins: { legend: { display: false }, datalabels: barDataLabelsConfig('y', vlrDivTot, 'brl') }, scales: { x: { grace: '14%' } } } });
       const renderRank = (mapObj, tbodyId, tfootId) => {
         const list = Object.values(mapObj).sort((a, b) => b.vDiv - a.vDiv);
         document.getElementById(tbodyId).innerHTML = list.map(x => `<tr><td>${x.nome}</td><td class="num">${fmtInt(x.cargas)}</td><td class="num">${fmtBRL(x.vCarga)}</td><td class="num">${fmtBRL(x.vDiv)}</td><td class="num">${fmtPct(x.vCarga > 0 ? (x.vDiv / x.vCarga) * 100 : 0)}</td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:#6b7280;">Sem dados</td></tr>';
@@ -1136,9 +1158,9 @@
       const volAcTot = Math.max(0, volAudTot - volDivTot), acVol = volAudTot > 0 ? Math.max(0, (volAcTot / volAudTot) * 100) : 100, acFin = vlrCargaTot > 0 ? Math.max(0, ((vlrCargaTot - vlrDivTot) / vlrCargaTot) * 100) : 100;
       document.getElementById('aleKpiCargas').textContent = fmtInt(rows.length); document.getElementById('aleKpiVolAud').textContent = fmtInt(volAudTot); document.getElementById('aleKpiVolDiv').textContent = fmtInt(volDivTot); document.getElementById('aleKpiAcVol').textContent = fmtPct(acVol); document.getElementById('aleKpiVolAc').textContent = fmtInt(volAcTot); document.getElementById('aleKpiVlrCarga').textContent = fmtBRL(vlrCargaTot); document.getElementById('aleKpiVlrDiv').textContent = fmtBRL(vlrDivTot); document.getElementById('aleKpiAcFin').textContent = fmtPct(acFin);
       const bKeys = Object.keys(blocoMap).sort();
-      renderChart('chartAleBloco', { type: 'bar', data: { labels: bKeys, datasets: [{ data: bKeys.map(k => blocoMap[k].aud > 0 ? Number((((blocoMap[k].aud - blocoMap[k].div) / blocoMap[k].aud) * 100).toFixed(2)) : 100), backgroundColor: '#10b981', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false } }, scales: { y: { min: 0, max: 100 } } } });
+      renderChart('chartAleBloco', { type: 'bar', data: { labels: bKeys, datasets: [{ data: bKeys.map(k => blocoMap[k].aud > 0 ? Number((((blocoMap[k].aud - blocoMap[k].div) / blocoMap[k].aud) * 100).toFixed(2)) : 100), backgroundColor: '#10b981', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 24 } }, plugins: { legend: { display: false }, datalabels: barDataLabelsConfig('x', 0, 'pct') }, scales: { y: { min: 0, max: 112 } } } });
       const fSorted = Object.entries(fiscalMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
-      renderChart('chartAleFiscal', { type: 'bar', data: { labels: fSorted.map(x => x[0]), datasets: [{ data: fSorted.map(x => x[1]), backgroundColor: '#f59e0b', borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false } } } });
+      renderChart('chartAleFiscal', { type: 'bar', data: { labels: fSorted.map(x => x[0]), datasets: [{ data: fSorted.map(x => x[1]), backgroundColor: '#f59e0b', borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 92 } }, plugins: { legend: { display: false }, datalabels: barDataLabelsConfig('y', vlrDivTot, 'brl') }, scales: { x: { grace: '14%' } } } });
       document.getElementById('tblAleDet').innerHTML = rows.map(r => { const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])), vAud = parseNum(getField(r, ['Volumes auditados:'])), vDiv = parseNum(getField(r, ['Volumes com divergência:'])), vAc = Math.max(0, vAud - vDiv), ac = vAud > 0 ? (vAc / vAud) * 100 : 100; return `<tr><td>${fmtDateBR(dt)}</td><td>${normStr(getField(r, ['Origem:']))}</td><td>${normStr(getField(r, ['Bloco:']))}</td><td>${normStr(getField(r, ['Destino:']))}</td><td>${normStr(getField(r, ['Fiscal da auditoria:']))}</td><td class="num">${fmtInt(vAud)}</td><td class="num">${fmtInt(vDiv)}</td><td class="num">${fmtInt(vAc)}</td><td class="num">${fmtPct(ac)}</td><td class="num">${fmtBRL(parseNum(getField(r, ['Valor total da carga:'])))}</td><td class="num">${fmtBRL(parseNum(getField(r, ['Valor da divergência:'])))}</td><td>${normStr(getField(r, ['Número do BDV:']))}</td><td>${normStr(getField(r, ['Observações:']))}</td></tr>`; }).join('') || '<tr><td colspan="13" style="text-align:center;color:#6b7280;">Sem registros no recorte</td></tr>';
       document.getElementById('tfootAleDet').innerHTML = `<tr><td colspan="5">Total</td><td class="num">${fmtInt(volAudTot)}</td><td class="num">${fmtInt(volDivTot)}</td><td class="num">${fmtInt(volAcTot)}</td><td class="num">${fmtPct(acVol)}</td><td class="num">${fmtBRL(vlrCargaTot)}</td><td class="num">${fmtBRL(vlrDivTot)}</td><td colspan="2"></td></tr>`;
       reapplyActiveSorts();
@@ -1152,8 +1174,8 @@
       rows.forEach(r => { const filial = normStr(getField(r, ['Filial:', 'Filial'])) || 'CD', eAud = parseNum(getField(r, ['Soma de endereços auditados referente a validade:'])), eErr = parseNum(getField(r, ['Soma de endereços com erro de validade:'])), vVenc = parseNum(getField(r, ['Valor dos produtos vencidos:'])); endAudTot += eAud; endErrTot += eErr; vlrVencTot += vVenc; if (!byFil[filial]) byFil[filial] = { aud: 0, err: 0, vlr: 0 }; byFil[filial].aud += eAud; byFil[filial].err += eErr; byFil[filial].vlr += vVenc; });
       document.getElementById('valKpiAuds').textContent = fmtInt(rows.length); document.getElementById('valKpiEndAud').textContent = fmtInt(endAudTot); document.getElementById('valKpiEndErr').textContent = fmtInt(endErrTot); document.getElementById('valKpiVlrVenc').textContent = fmtBRL(vlrVencTot);
       const fKeys = Object.keys(byFil).sort();
-      renderChart('chartValFilial', { type: 'bar', data: { labels: fKeys, datasets: [{ label: 'Auditados', data: fKeys.map(k => byFil[k].aud), backgroundColor: '#0077c8', borderRadius: 4 }, { label: 'Erro validade', data: fKeys.map(k => byFil[k].err), backgroundColor: '#f59e0b', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#d1d5db' } }, datalabels: { display: false } } } });
-      renderChart('chartValValor', { type: 'bar', data: { labels: fKeys, datasets: [{ data: fKeys.map(k => byFil[k].vlr), backgroundColor: '#e11d24', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false } } } });
+      renderChart('chartValFilial', { type: 'bar', data: { labels: fKeys, datasets: [{ label: 'Auditados', data: fKeys.map(k => byFil[k].aud), backgroundColor: '#0077c8', borderRadius: 4 }, { label: 'Erro validade', data: fKeys.map(k => byFil[k].err), backgroundColor: '#f59e0b', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 24 } }, plugins: { legend: { labels: { color: '#d1d5db' } }, datalabels: barDataLabelsConfig('x', endAudTot, 'int') }, scales: { y: { grace: '15%' } } } });
+      renderChart('chartValValor', { type: 'bar', data: { labels: fKeys, datasets: [{ data: fKeys.map(k => byFil[k].vlr), backgroundColor: '#e11d24', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 24 } }, plugins: { legend: { display: false }, datalabels: barDataLabelsConfig('x', vlrVencTot, 'brl') }, scales: { y: { grace: '15%' } } } });
       document.getElementById('tblValDet').innerHTML = rows.map(r => { const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])); return `<tr><td>${fmtDateBR(dt)}</td><td>${normStr(getField(r, ['Filial:', 'Filial']))}</td><td class="num">${fmtInt(parseNum(getField(r, ['Soma de endereços auditados referente a validade:'])))}</td><td class="num">${fmtInt(parseNum(getField(r, ['Soma de endereços com erro de validade:'])))}</td><td>${normStr(getField(r, ['Encontrado produto vencido:'])) || '-'}</td><td class="num">${fmtBRL(parseNum(getField(r, ['Valor dos produtos vencidos:'])))}</td><td>${normStr(getField(r, ['Código dos produtos com divergência de validade e quantidade:']))}</td></tr>`; }).join('') || '<tr><td colspan="7" style="text-align:center;color:#6b7280;">Sem registros no recorte</td></tr>';
       document.getElementById('tfootValDet').innerHTML = `<tr><td colspan="2">Total</td><td class="num">${fmtInt(endAudTot)}</td><td class="num">${fmtInt(endErrTot)}</td><td></td><td class="num">${fmtBRL(vlrVencTot)}</td><td></td></tr>`;
       reapplyActiveSorts();
@@ -1167,7 +1189,7 @@
       rows.forEach(r => { const filial = normStr(getField(r, ['Filial:', 'Filial'])) || 'CD', eAud = parseNum(getField(r, ['Soma de endereços auditados:'])), eDiv = parseNum(getField(r, ['Soma de endereços com divergências:'])); endAudTot += eAud; endDivTot += eDiv; byFil[filial] = (byFil[filial] || 0) + eDiv; });
       document.getElementById('giroKpiAuds').textContent = fmtInt(rows.length); document.getElementById('giroKpiEndAud').textContent = fmtInt(endAudTot); document.getElementById('giroKpiEndDiv').textContent = fmtInt(endDivTot);
       const fKeys = Object.keys(byFil).sort();
-      renderChart('chartGiroFilial', { type: 'bar', data: { labels: fKeys, datasets: [{ data: fKeys.map(k => byFil[k]), backgroundColor: '#38bdf8', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { display: false } } } });
+      renderChart('chartGiroFilial', { type: 'bar', data: { labels: fKeys, datasets: [{ data: fKeys.map(k => byFil[k]), backgroundColor: '#38bdf8', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 24 } }, plugins: { legend: { display: false }, datalabels: barDataLabelsConfig('x', endDivTot, 'int') }, scales: { y: { grace: '15%' } } } });
       document.getElementById('tblGiroDet').innerHTML = rows.map(r => { const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])); return `<tr><td>${fmtDateBR(dt)}</td><td>${normStr(getField(r, ['Filial:', 'Filial']))}</td><td>${normStr(getField(r, ['Tipo de ocorrência:', 'Tipo de ocorrência']))}</td><td class="num">${fmtInt(parseNum(getField(r, ['Soma de endereços auditados:'])))}</td><td class="num">${fmtInt(parseNum(getField(r, ['Soma de endereços com divergências:'])))}</td><td>${normStr(getField(r, ['Código dos produtos e quantidade:']))}</td></tr>`; }).join('') || '<tr><td colspan="6" style="text-align:center;color:#6b7280;">Sem registros no recorte</td></tr>';
       document.getElementById('tfootGiroDet').innerHTML = `<tr><td colspan="3">Total</td><td class="num">${fmtInt(endAudTot)}</td><td class="num">${fmtInt(endDivTot)}</td><td></td></tr>`;
       reapplyActiveSorts();
