@@ -503,7 +503,7 @@
     let RAW = {
       formDevolucao: [], baseDevolucao: [], formAudExterna: [], baseCargasExterna: [],
       formAudLoja: [], formAudAereo: [], itensAereo: [], baseProdutos: [],
-      baseAudRecebimento: [], baseAudCargasAleatorias: [],
+      baseAudCDs: [], baseAudRecebimento: [], baseAudCargasAleatorias: [],
       baseAudValidade: [], baseSemGiro90d: []
     };
 
@@ -612,9 +612,10 @@
     }
     function matchesFilterVal(actual, selected) {
       if (!selected) return true;
-      const a = normStr(actual).toUpperCase();
-      const s = normStr(selected).toUpperCase();
-      return !a ? true : a === s;
+      const a = normStr(actual).toUpperCase().replace(/\s+/g, ' ');
+      const s = normStr(selected).toUpperCase().replace(/\s+/g, ' ');
+      if (!a) return true;
+      return a === s;
     }
 
     function parseCellSortValue(text) {
@@ -723,6 +724,35 @@
       return t.includes(tf);
     }
 
+    function applyBaseCDsFallbackIfNeeded() {
+      const cdRows = Array.isArray(RAW.baseAudCDs) ? RAW.baseAudCDs : [];
+      if (!cdRows.length) return;
+
+      const hasAnySplit =
+        (RAW.baseAudRecebimento && RAW.baseAudRecebimento.length > 0) ||
+        (RAW.baseAudCargasAleatorias && RAW.baseAudCargasAleatorias.length > 0) ||
+        (RAW.baseAudValidade && RAW.baseAudValidade.length > 0) ||
+        (RAW.baseSemGiro90d && RAW.baseSemGiro90d.length > 0);
+
+      if (hasAnySplit) return;
+
+      const rec = [], ale = [], val = [], giro = [], aereo = [];
+      cdRows.forEach(r => {
+        const tipo = normalizeKey(getField(r, ['Tipo de auditoria:', 'Tipo de auditoria', 'Tipo de ocorrência:']));
+        if (tipo.includes('recebimento')) rec.push(r);
+        else if (tipo.includes('aleator')) ale.push(r);
+        else if (tipo.includes('validade')) val.push(r);
+        else if (tipo.includes('giro') || tipo.includes('90')) giro.push(r);
+        else if (tipo.includes('aereo')) aereo.push(r);
+      });
+
+      RAW.baseAudRecebimento = rec;
+      RAW.baseAudCargasAleatorias = ale;
+      RAW.baseAudValidade = val;
+      RAW.baseSemGiro90d = giro;
+      if (aereo.length) RAW.formAudAereo = (RAW.formAudAereo || []).concat(aereo);
+    }
+
     async function loadAllData(comSync = false) {
       const alertBox = document.getElementById('apiAlert'), alertText = document.getElementById('apiAlertText'), btnTop = document.getElementById('btnRefreshTop');
       if (btnTop) { btnTop.disabled = true; btnTop.innerHTML = '&#x21bb; Atualizando...'; }
@@ -730,12 +760,13 @@
       alertText.textContent = comSync ? 'Sincronizando com a Planilha Mestre...' : 'Carregando dados da planilha...';
       try {
         const sep = APPS_SCRIPT_URL.includes('?') ? '&' : '?';
-        const res = await fetch(`${APPS_SCRIPT_URL}${sep}${comSync ? 'sync=1&' : ''}t=${Date.now()}`, { method: 'GET', redirect: 'follow' });
+        const res = await fetch(`${APPS_SCRIPT_URL}${sep}${comSync ? 'sync=1&nocache=1&' : ''}t=${Date.now()}`, { method: 'GET', redirect: 'follow' });
         const json = await res.json();
         if (json.status !== 'ok') throw new Error(json.message || 'Erro ao ler planilha');
 
         alertBox.style.display = 'none';
         RAW = Object.assign(RAW, json.data || {});
+        applyBaseCDsFallbackIfNeeded();
         document.getElementById('lastUpdateText').innerHTML = 'Atualizado em: <strong>' + (json.updatedAt || new Date().toLocaleString('pt-BR')) + '</strong>';
         initFilters();
         renderDevolucoes(); renderExterna(); renderLoja(); renderAereo();
@@ -792,6 +823,7 @@
         ...RAW.formAudLoja.map(r => getField(r, ['Filial:', 'Filial', 'CD'])),
         ...RAW.formAudAereo.map(r => getField(r, ['Filial:', 'Filial', 'CD'])),
         ...RAW.itensAereo.map(r => getField(r, ['Filial', 'Filial:', 'CD'])),
+        ...RAW.baseAudCDs.map(r => getField(r, ['Filial:', 'Filial', 'CD'])),
         ...RAW.baseAudRecebimento.map(r => getField(r, ['Filial:', 'Filial', 'Origem:', 'CD'])),
         ...RAW.baseAudCargasAleatorias.map(r => getField(r, ['Filial:', 'Filial', 'Origem:', 'CD'])),
         ...RAW.baseAudValidade.map(r => getField(r, ['Filial:', 'Filial', 'CD'])),
@@ -803,6 +835,7 @@
         ...RAW.formAudExterna.map(r => getField(r, ['Bloco:', 'Bloco'])),
         ...RAW.formAudLoja.map(r => getField(r, ['Bloco:', 'Bloco'])),
         ...RAW.formAudAereo.map(r => getField(r, ['Bloco:', 'Bloco'])),
+        ...RAW.baseAudCDs.map(r => getField(r, ['Bloco:', 'Bloco'])),
         ...RAW.baseAudRecebimento.map(r => getField(r, ['Bloco:', 'Bloco'])),
         ...RAW.baseAudCargasAleatorias.map(r => getField(r, ['Bloco:', 'Bloco'])),
         ...RAW.baseAudValidade.map(r => getField(r, ['Bloco:', 'Bloco'])),
@@ -899,10 +932,7 @@
 
       const chavesAudSet = new Set();
       scopeRows.forEach(r => {
-        const numCarga = getField(r, [
-          'Número da carga:', 'Nº DA CARGA:', 'Numero da carga:',
-          'Código Carga', 'Carga', 'Romaneio', 'BDV'
-        ]);
+        const numCarga = getField(r, ['Número da carga:', 'Nº DA CARGA:', 'Numero da carga:', 'Código Carga', 'Carga', 'Romaneio', 'BDV']);
         extrairChavesCarga(numCarga).forEach(k => chavesAudSet.add(k));
       });
 
@@ -927,28 +957,15 @@
         const codCarga = getField(c, ['Código Carga', 'Carga', 'Número da carga:', 'Nº DA CARGA:']);
         const keys = extrairChavesCarga(codCarga);
         const matchCarga = [...keys].some(k => chavesAudSet.has(k));
-
-        const vlr = parseNum(getField(c, [
-          'Valor Total', 'Valor da carga:', 'Valor da carga', 'Valor',
-          'Vlr_Carga', 'Vlr Total', 'Total Carga'
-        ]));
+        const vlr = parseNum(getField(c, ['Valor Total', 'Valor da carga:', 'Valor da carga', 'Valor', 'Vlr_Carga', 'Vlr Total', 'Total Carga']));
         keys.forEach(k => { if (!cargaValorMap.has(k)) cargaValorMap.set(k, vlr); });
-
         const status = normStr(getField(c, ['Status', 'Status Auditoria', 'Auditada', 'Situação', 'Auditoria', 'Conferido'])).toUpperCase();
         const flagStatus = status.includes('AUDIT') || status.includes('CONFER') || status.includes('FINAL') || status.includes('ENCERR') || status === 'OK' || status === 'SIM' || status === 'S' || status === 'X' || status === 'TRUE';
-
-        if (flagStatus || matchCarga) {
-          vlrAuditado += vlr;
-          cargasAudCount += 1;
-        } else {
-          vlrNaoAud += vlr;
-          cargasNaoAudCount += 1;
-        }
+        if (flagStatus || matchCarga) { vlrAuditado += vlr; cargasAudCount += 1; } else { vlrNaoAud += vlr; cargasNaoAudCount += 1; }
       });
 
       let vlrDivTotal = 0;
-      const audStats = {};
-      const tipoCounts = { 'Sem ocorrências': 0, 'Sobra': 0, 'Falta': 0, 'Avaria': 0 }, confMap = {}, audErrMap = {}, itemMap = {};
+      const audStats = {}, tipoCounts = { 'Sem ocorrências': 0, 'Sobra': 0, 'Falta': 0, 'Avaria': 0 }, confMap = {}, audErrMap = {}, itemMap = {};
 
       rows.forEach(r => {
         const carga = normStr(getField(r, ['Número da carga:', 'Nº DA CARGA:', 'Carga'])).toUpperCase();
@@ -956,27 +973,17 @@
         let tipoCat = 'Sem ocorrências';
         if (tUp.includes('SOBRA')) tipoCat = 'Sobra'; else if (tUp.includes('FALTA')) tipoCat = 'Falta'; else if (tUp.includes('AVARIA')) tipoCat = 'Avaria';
         tipoCounts[tipoCat] = (tipoCounts[tipoCat] || 0) + 1;
-
         const vlrDiv = parseNum(getField(r, ['Valor da divergência:']));
         vlrDivTotal += vlrDiv;
         const conf = normStr(getField(r, ['Nome do conferente:'])) || 'Não informado';
         const auditor = normStr(getField(r, ['Fiscal da auditoria:'])) || 'Não informado';
-
         if (!audStats[auditor]) audStats[auditor] = { aud: auditor, allCargas: new Set(), errCargas: new Set(), totCargas: 0, vlrAud: 0, vlrDiv: 0 };
         audStats[auditor].vlrDiv += vlrDiv;
-
         if (carga && !audStats[auditor].allCargas.has(carga)) {
           audStats[auditor].allCargas.add(carga);
           audStats[auditor].totCargas = audStats[auditor].allCargas.size;
-          const cKeys = extrairChavesCarga(carga);
-          for (const k of cKeys) {
-            if (cargaValorMap.has(k)) {
-              audStats[auditor].vlrAud += cargaValorMap.get(k);
-              break;
-            }
-          }
+          for (const k of extrairChavesCarga(carga)) { if (cargaValorMap.has(k)) { audStats[auditor].vlrAud += cargaValorMap.get(k); break; } }
         }
-
         if (tipoCat !== 'Sem ocorrências' || vlrDiv > 0) {
           if (!confMap[conf]) confMap[conf] = { conf, erros: 0, vlr: 0 };
           confMap[conf].erros += 1; confMap[conf].vlr += vlrDiv;
@@ -1003,13 +1010,7 @@
       const totalAudErros = Object.values(audErrMap).reduce((s, setC) => s + setC.size, 0);
       renderChart('chartExtAuditores', { type: 'bar', data: { labels: audSorted.map(a => a.name), datasets: [{ data: audSorted.map(a => a.qtd), backgroundColor: '#eab308', borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 76 } }, plugins: { legend: { display: false }, datalabels: barDataLabelsConfig('y', totalAudErros, 'int') }, scales: { x: { grace: '12%' } } } });
 
-      const audBase = Object.values(audStats).filter(a => a.aud !== 'Não informado').map(a => ({
-        aud: a.aud,
-        pctCargas: a.totCargas > 0 ? Number(((a.errCargas.size / a.totCargas) * 100).toFixed(2)) : 0,
-        pctValor: a.vlrAud > 0 ? Number(((a.vlrDiv / a.vlrAud) * 100).toFixed(2)) : 0,
-        semOc: Math.max(0, a.totCargas - a.errCargas.size)
-      }));
-
+      const audBase = Object.values(audStats).filter(a => a.aud !== 'Não informado').map(a => ({ aud: a.aud, pctCargas: a.totCargas > 0 ? Number(((a.errCargas.size / a.totCargas) * 100).toFixed(2)) : 0, pctValor: a.vlrAud > 0 ? Number(((a.vlrDiv / a.vlrAud) * 100).toFixed(2)) : 0, semOc: Math.max(0, a.totCargas - a.errCargas.size) }));
       const audPctCargas = [...audBase].sort((a, b) => b.pctCargas - a.pctCargas).slice(0, 10);
       renderChart('chartExtAudPctCargas', { type: 'bar', data: { labels: audPctCargas.map(a => a.aud), datasets: [{ data: audPctCargas.map(a => a.pctCargas), backgroundColor: '#38bdf8', borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 56 } }, plugins: { legend: { display: false }, datalabels: barDataLabelsConfig('y', 0, 'pct') }, scales: { x: { grace: '12%' } } } });
 
@@ -1037,8 +1038,8 @@
     }
     function renderLoja() {
       const fFilial = document.getElementById('lojaFilial').value, fBloco = document.getElementById('lojaBloco').value, fStart = document.getElementById('lojaStart').value, fEnd = document.getElementById('lojaEnd').value, fExp = document.getElementById('lojaExpedicao').value;
-      const baseFiltered = (RAW.formAudLoja || []).filter(r => { const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])); if (fStart && dt && dt < fStart) return false; if (fEnd && dt && dt > fEnd) return false; if (fFilial && normStr(getField(r, ['Filial:'])) !== fFilial) return false; return !(fExp && normStr(getField(r, ['Tipo de expedição:'])) !== fExp); });
-      const rows = baseFiltered.filter(r => !fBloco || normStr(getField(r, ['Bloco:'])).toUpperCase() === fBloco);
+      const baseFiltered = (RAW.formAudLoja || []).filter(r => { const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])); if (fStart && dt && dt < fStart) return false; if (fEnd && dt && dt > fEnd) return false; if (!matchesFilterVal(getField(r, ['Filial:', 'Filial', 'CD']), fFilial)) return false; return !(fExp && normStr(getField(r, ['Tipo de expedição:'])) !== fExp); });
+      const rows = baseFiltered.filter(r => !matchesFilterVal(getField(r, ['Bloco:', 'Bloco']), fBloco));
       const m = calcLojaMetrics(rows);
       document.getElementById('lojaPaletesAud').textContent = fmtInt(m.paletesAud); document.getElementById('lojaPaletesDiv').textContent = fmtInt(m.paletesDiv); document.getElementById('lojaVolAud').textContent = fmtInt(m.volAud); document.getElementById('lojaVolDiv').textContent = fmtInt(m.volDiv); document.getElementById('lojaVolFaltas').textContent = fmtInt(m.volFaltas); document.getElementById('lojaVolSobras').textContent = fmtInt(m.volSobras); document.getElementById('lojaAcBruta').textContent = fmtPct(m.acBruta); document.getElementById('lojaAcLiquida').textContent = fmtPct(m.acLiquida);
       const volOk = Math.max(0, m.volAud - m.volDiv); document.getElementById('lojaVolChartTotal').textContent = 'Total: ' + fmtInt(m.volAud);
@@ -1086,13 +1087,13 @@
     }
     function renderAereo() {
       const fFilial = document.getElementById('aerFilial').value, fBloco = document.getElementById('aerBloco').value, fTipo = document.getElementById('aerTipo').value, fBusca = normStr(document.getElementById('aerBusca').value).toLowerCase(), fStart = document.getElementById('aerStart').value, fEnd = document.getElementById('aerEnd').value, cf = TAB_FILTERS.aereo;
-      const rows = (RAW.formAudAereo || []).filter(r => { if (!matchesFilterVal(getField(r, ['Bloco:', 'Bloco']), fBloco)) return false; const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])); if (fStart && dt && dt < fStart) return false; if (fEnd && dt && dt > fEnd) return false; if (cf.ym && (!dt || dt.slice(0, 7) !== cf.ym)) return false; return !(fFilial && normStr(getField(r, ['Filial:', 'Filial', 'CD'])) !== fFilial); });
+      const rows = (RAW.formAudAereo || []).filter(r => { if (!matchesFilterVal(getField(r, ['Bloco:', 'Bloco']), fBloco)) return false; const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])); if (fStart && dt && dt < fStart) return false; if (fEnd && dt && dt > fEnd) return false; if (cf.ym && (!dt || dt.slice(0, 7) !== cf.ym)) return false; return matchesFilterVal(getField(r, ['Filial:', 'Filial', 'CD']), fFilial); });
       let ruasTot = 0, endAudTot = 0, sobrasEndTot = 0, faltasEndTot = 0, endDivTot = 0; const byCd = {}, cdMonthMap = {}, allYmSet = new Set(), yearsSet = new Set();
-      rows.forEach(r => { const cd = normStr(getField(r, ['Filial:', 'Filial', 'CD'])) || 'CD', ruas = parseNum(getField(r, ['Quantidade de ruas auditadas:'])), endAud = parseNum(getField(r, ['Soma de endereços auditados:'])), qtdSobras = parseNum(getField(r, ['Quantidade de endereços com sobras:'])), qtdFaltas = parseNum(getField(r, ['Quantidade de endereços com faltas:'])), endDiv = qtdSobras + qtdFaltas, dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])); ruasTot += ruas; endAudTot += endAud; sobrasEndTot += qtdSobras; faltasEndTot += qtdFaltas; endDivTot += endDiv; if (!byCd[cd]) byCd[cd] = { cd, auds: 0, ruas: 0, endAud: 0, sobras: 0, faltas: 0, endDiv: 0 }; byCd[cd].auds += 1; byCd[cd].ruas += ruas; byCd[cd].endAud += endAud; byCd[cd].sobras += qtdSobras; byCd[cd].faltas += qtdFaltas; byCd[cd].endDiv += endDiv; if (dt) { const ym = dt.slice(0, 7); yearsSet.add(dt.slice(0, 4)); allYmSet.add(ym); if (!cdMonthMap[cd]) cdMonthMap[cd] = {}; if (!cdMonthMap[cd][ym]) cdMonthMap[cd][ym] = { endAud: 0, endDiv: 0 }; cdMonthMap[cd][ym].endAud += endAud; cdMonthMap[cd][ym].endDiv += endDiv; } });
+      rows.forEach(r => { const cd = normStr(getField(r, ['Filial:', 'Filial', 'CD'])) || 'CD', ruas = parseNum(getField(r, ['Quantidade de ruas auditadas:'])), endAud = parseNum(getField(r, ['Soma de endereços auditados:', 'Soma de endereços auditados do aéreo:'])), qtdSobras = parseNum(getField(r, ['Quantidade de endereços com sobras:'])), qtdFaltas = parseNum(getField(r, ['Quantidade de endereços com faltas:'])), endDiv = qtdSobras + qtdFaltas, dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])); ruasTot += ruas; endAudTot += endAud; sobrasEndTot += qtdSobras; faltasEndTot += qtdFaltas; endDivTot += endDiv; if (!byCd[cd]) byCd[cd] = { cd, auds: 0, ruas: 0, endAud: 0, sobras: 0, faltas: 0, endDiv: 0 }; byCd[cd].auds += 1; byCd[cd].ruas += ruas; byCd[cd].endAud += endAud; byCd[cd].sobras += qtdSobras; byCd[cd].faltas += qtdFaltas; byCd[cd].endDiv += endDiv; if (dt) { const ym = dt.slice(0, 7); yearsSet.add(dt.slice(0, 4)); allYmSet.add(ym); if (!cdMonthMap[cd]) cdMonthMap[cd] = {}; if (!cdMonthMap[cd][ym]) cdMonthMap[cd][ym] = { endAud: 0, endDiv: 0 }; cdMonthMap[cd][ym].endAud += endAud; cdMonthMap[cd][ym].endDiv += endDiv; } });
       const pctNConf = endAudTot > 0 ? (endDivTot / endAudTot) * 100 : 0, pctAc = Math.max(0, 100 - pctNConf), endPorRua = ruasTot > 0 ? endAudTot / ruasTot : 0, pctMixSobras = endDivTot > 0 ? (sobrasEndTot / endDivTot) * 100 : 0, pctMixFaltas = endDivTot > 0 ? (faltasEndTot / endDivTot) * 100 : 0;
       document.getElementById('aerRuas').textContent = fmtInt(ruasTot); document.getElementById('aerAudCount').textContent = `${fmtInt(rows.length)} auditoria(s)`; document.getElementById('aerEndAud').textContent = fmtInt(endAudTot); document.getElementById('aerEndPorRua').textContent = `${endPorRua.toFixed(1).replace('.', ',')} end./rua`; document.getElementById('aerSobrasFaltas').textContent = `${fmtInt(sobrasEndTot)} / ${fmtInt(faltasEndTot)}`; document.getElementById('aerPctMixEnd').textContent = `${pctMixSobras.toFixed(0)}% S / ${pctMixFaltas.toFixed(0)}% F`; document.getElementById('aerEndDiv').textContent = fmtInt(endDivTot); document.getElementById('aerAcuracidade').textContent = fmtPct(pctAc); document.getElementById('aerNaoConf').textContent = fmtPct(pctNConf);
       const prodMap = buildCatalogoProdutosLookup(RAW.baseProdutos), allItens = extrairItensAereo(RAW.formAudAereo, RAW.itensAereo, prodMap);
-      const itensFiltrados = allItens.filter(item => { if (fFilial && item.filial !== fFilial) return false; if (fStart && item.dtIso && item.dtIso < fStart) return false; if (fEnd && item.dtIso && item.dtIso > fEnd) return false; if (cf.ym && (!item.dtIso || item.dtIso.slice(0, 7) !== cf.ym)) return false; if (fTipo && item.tipo !== fTipo) return false; return !(fBusca && !`${item.endereco} ${item.codigo} ${item.produto} ${item.matricula}`.toLowerCase().includes(fBusca)); });
+      const itensFiltrados = allItens.filter(item => { if (!matchesFilterVal(item.filial, fFilial)) return false; if (fStart && item.dtIso && item.dtIso < fStart) return false; if (fEnd && item.dtIso && item.dtIso > fEnd) return false; if (cf.ym && (!item.dtIso || item.dtIso.slice(0, 7) !== cf.ym)) return false; if (fTipo && item.tipo !== fTipo) return false; return !(fBusca && !`${item.endereco} ${item.codigo} ${item.produto} ${item.matricula}`.toLowerCase().includes(fBusca)); });
       let vlrSobras = 0, vlrFaltas = 0, qtdItensTot = 0, vlrItensTot = 0, semCadastroCount = 0;
       itensFiltrados.forEach(item => { qtdItensTot += item.quantidade; vlrItensTot += item.valorTotal; if (item.semCadastro) semCadastroCount += 1; if (item.tipo === 'SOBRA') vlrSobras += Math.abs(item.valorTotal); else if (item.tipo === 'FALTA') vlrFaltas += Math.abs(item.valorTotal); });
       const impactoBruto = vlrSobras + vlrFaltas, saldoLiquido = vlrSobras - vlrFaltas;
@@ -1119,14 +1120,14 @@
         if (!matchesFilterVal(getField(r, ['Filial:', 'Filial', 'Origem:', 'CD']), fFilial)) return false;
         const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora']));
         if (fStart && dt && dt < fStart) return false; if (fEnd && dt && dt > fEnd) return false;
-        if (fBloco && normStr(getField(r, ['Bloco:', 'Bloco'])) !== fBloco) return false;
+        if (!matchesFilterVal(getField(r, ['Bloco:', 'Bloco']), fBloco)) return false;
         if (fTipo && normStr(getField(r, ['Tipo de divergência:', 'Tipo de divergência'])) !== fTipo) return false;
         if (fBusca) { const hay = `${getField(r, ['Nome do fornecedor:', 'Fiscal da auditoria:', 'Número da doca:', 'Nome do conferente:', 'Origem:'])}`.toLowerCase(); if (!hay.includes(fBusca)) return false; }
         return true;
       });
       let vlrCargaTot = 0, vlrDivTot = 0, comDiv = 0; const tipoMap = {}, fiscalMap = {}, fornMap = {}, confMap = {};
       rows.forEach(r => {
-        const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])), origem = normStr(getField(r, ['Origem:'])), bloco = normStr(getField(r, ['Bloco:'])), fiscal = normStr(getField(r, ['Fiscal da auditoria:'])) || 'Não informado', doca = normStr(getField(r, ['Número da doca:'])), tipoCarga = normStr(getField(r, ['Tipo de carga:'])), forn = normStr(getField(r, ['Nome do fornecedor:'])) || 'Não informado', tipoDiv = normStr(getField(r, ['Tipo de divergência:'])) || 'Sem divergência', vCarga = parseNum(getField(r, ['Valor total da carga:'])), vDiv = parseNum(getField(r, ['Valor da divergência:'])), conf = normStr(getField(r, ['Nome do conferente:'])) || 'Não informado';
+        const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])), origem = normStr(getField(r, ['Origem:', 'Filial:'])), bloco = normStr(getField(r, ['Bloco:'])), fiscal = normStr(getField(r, ['Fiscal da auditoria:'])) || 'Não informado', doca = normStr(getField(r, ['Número da doca:'])), tipoCarga = normStr(getField(r, ['Tipo de carga:'])), forn = normStr(getField(r, ['Nome do fornecedor:'])) || 'Não informado', tipoDiv = normStr(getField(r, ['Tipo de divergência:'])) || 'Sem divergência', vCarga = parseNum(getField(r, ['Valor total da carga:', 'Valor total da carga auditada:'])), vDiv = parseNum(getField(r, ['Valor da divergência:', 'Valor da divergência / Erros:'])), conf = normStr(getField(r, ['Nome do conferente:'])) || 'Não informado';
         vlrCargaTot += vCarga; vlrDivTot += vDiv; if (vDiv > 0 || !tipoDiv.toUpperCase().includes('SEM')) comDiv += 1;
         tipoMap[tipoDiv] = (tipoMap[tipoDiv] || 0) + 1; fiscalMap[fiscal] = (fiscalMap[fiscal] || 0) + vDiv;
         if (!fornMap[forn]) fornMap[forn] = { nome: forn, cargas: 0, vCarga: 0, vDiv: 0 }; fornMap[forn].cargas += 1; fornMap[forn].vCarga += vCarga; fornMap[forn].vDiv += vDiv;
@@ -1144,7 +1145,7 @@
         document.getElementById(tfootId).innerHTML = `<tr><td>Total</td><td class="num">${fmtInt(list.reduce((s, x) => s + x.cargas, 0))}</td><td class="num">${fmtBRL(list.reduce((s, x) => s + x.vCarga, 0))}</td><td class="num">${fmtBRL(list.reduce((s, x) => s + x.vDiv, 0))}</td><td class="num">${fmtPct(pctDiv)}</td></tr>`;
       };
       renderRank(fornMap, 'tblRecForn', 'tfootRecForn'); renderRank(confMap, 'tblRecConf', 'tfootRecConf');
-      document.getElementById('tblRecDet').innerHTML = rows.map(r => { const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])), vCarga = parseNum(getField(r, ['Valor total da carga:'])), vDiv = parseNum(getField(r, ['Valor da divergência:'])); return `<tr><td>${fmtDateBR(dt)}</td><td>${normStr(getField(r, ['Origem:']))}</td><td>${normStr(getField(r, ['Bloco:']))}</td><td>${normStr(getField(r, ['Fiscal da auditoria:']))}</td><td>${normStr(getField(r, ['Número da doca:']))}</td><td>${normStr(getField(r, ['Tipo de carga:']))}</td><td>${normStr(getField(r, ['Nome do fornecedor:']))}</td><td>${normStr(getField(r, ['Tipo de divergência:']))}</td><td class="num">${fmtBRL(vCarga)}</td><td class="num">${fmtBRL(vDiv)}</td><td>${normStr(getField(r, ['Nome do conferente:']))}</td><td>${normStr(getField(r, ['Observações:']))}</td></tr>`; }).join('') || '<tr><td colspan="12" style="text-align:center;color:#6b7280;">Sem registros no recorte</td></tr>';
+      document.getElementById('tblRecDet').innerHTML = rows.map(r => { const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])), vCarga = parseNum(getField(r, ['Valor total da carga:', 'Valor total da carga auditada:'])), vDiv = parseNum(getField(r, ['Valor da divergência:', 'Valor da divergência / Erros:'])); return `<tr><td>${fmtDateBR(dt)}</td><td>${normStr(getField(r, ['Origem:', 'Filial:']))}</td><td>${normStr(getField(r, ['Bloco:']))}</td><td>${normStr(getField(r, ['Fiscal da auditoria:']))}</td><td>${normStr(getField(r, ['Número da doca:']))}</td><td>${normStr(getField(r, ['Tipo de carga:']))}</td><td>${normStr(getField(r, ['Nome do fornecedor:']))}</td><td>${normStr(getField(r, ['Tipo de divergência:']))}</td><td class="num">${fmtBRL(vCarga)}</td><td class="num">${fmtBRL(vDiv)}</td><td>${normStr(getField(r, ['Nome do conferente:']))}</td><td>${normStr(getField(r, ['Observações:']))}</td></tr>`; }).join('') || '<tr><td colspan="12" style="text-align:center;color:#6b7280;">Sem registros no recorte</td></tr>';
       document.getElementById('tfootRecDet').innerHTML = `<tr><td colspan="8">Total</td><td class="num">${fmtBRL(vlrCargaTot)}</td><td class="num">${fmtBRL(vlrDivTot)}</td><td colspan="2"></td></tr>`;
       reapplyActiveSorts();
     }
@@ -1152,16 +1153,16 @@
     function resetAleFilters() { ['aleFilial','aleBloco','aleDestino','aleBusca','aleStart','aleEnd'].forEach(id => document.getElementById(id).value = ''); renderAleatoria(); }
     function renderAleatoria() {
       const fFilial = document.getElementById('aleFilial').value, fBloco = document.getElementById('aleBloco').value, fDestino = document.getElementById('aleDestino').value, fBusca = normStr(document.getElementById('aleBusca').value).toLowerCase(), fStart = document.getElementById('aleStart').value, fEnd = document.getElementById('aleEnd').value;
-      const rows = (RAW.baseAudCargasAleatorias || []).filter(r => { if (!matchesFilterVal(getField(r, ['Filial:', 'Filial', 'Origem:', 'CD']), fFilial)) return false; const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])); if (fStart && dt && dt < fStart) return false; if (fEnd && dt && dt > fEnd) return false; if (fBloco && normStr(getField(r, ['Bloco:', 'Bloco'])) !== fBloco) return false; if (fDestino && normStr(getField(r, ['Destino:', 'Destino'])) !== fDestino) return false; if (fBusca) { const hay = `${getField(r, ['Fiscal da auditoria:', 'Número do BDV:', 'Origem:'])}`.toLowerCase(); if (!hay.includes(fBusca)) return false; } return true; });
+      const rows = (RAW.baseAudCargasAleatorias || []).filter(r => { if (!matchesFilterVal(getField(r, ['Filial:', 'Filial', 'Origem:', 'CD']), fFilial)) return false; const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])); if (fStart && dt && dt < fStart) return false; if (fEnd && dt && dt > fEnd) return false; if (!matchesFilterVal(getField(r, ['Bloco:', 'Bloco']), fBloco)) return false; if (fDestino && normStr(getField(r, ['Destino:', 'Destino'])) !== fDestino) return false; if (fBusca) { const hay = `${getField(r, ['Fiscal da auditoria:', 'Número do BDV:', 'Origem:', 'Observações da auditoria:'])}`.toLowerCase(); if (!hay.includes(fBusca)) return false; } return true; });
       let volAudTot = 0, volDivTot = 0, vlrCargaTot = 0, vlrDivTot = 0; const blocoMap = {}, fiscalMap = {};
-      rows.forEach(r => { const bloco = normStr(getField(r, ['Bloco:'])) || 'Outros', fiscal = normStr(getField(r, ['Fiscal da auditoria:'])) || 'Não informado', vAud = parseNum(getField(r, ['Volumes auditados:'])), vDiv = parseNum(getField(r, ['Volumes com divergência:'])), cTot = parseNum(getField(r, ['Valor total da carga:'])), dTot = parseNum(getField(r, ['Valor da divergência:'])); volAudTot += vAud; volDivTot += vDiv; vlrCargaTot += cTot; vlrDivTot += dTot; if (!blocoMap[bloco]) blocoMap[bloco] = { aud: 0, div: 0 }; blocoMap[bloco].aud += vAud; blocoMap[bloco].div += vDiv; fiscalMap[fiscal] = (fiscalMap[fiscal] || 0) + dTot; });
+      rows.forEach(r => { const bloco = normStr(getField(r, ['Bloco:'])) || 'Outros', fiscal = normStr(getField(r, ['Fiscal da auditoria:'])) || 'Não informado', vAud = parseNum(getField(r, ['Volumes auditados:'])), vDiv = parseNum(getField(r, ['Volumes com divergência:'])), cTot = parseNum(getField(r, ['Valor total da carga auditada:', 'Valor total da carga:'])), dTot = parseNum(getField(r, ['Valor da divergência / Erros:', 'Valor da divergência:'])); volAudTot += vAud; volDivTot += vDiv; vlrCargaTot += cTot; vlrDivTot += dTot; if (!blocoMap[bloco]) blocoMap[bloco] = { aud: 0, div: 0 }; blocoMap[bloco].aud += vAud; blocoMap[bloco].div += vDiv; fiscalMap[fiscal] = (fiscalMap[fiscal] || 0) + dTot; });
       const volAcTot = Math.max(0, volAudTot - volDivTot), acVol = volAudTot > 0 ? Math.max(0, (volAcTot / volAudTot) * 100) : 100, acFin = vlrCargaTot > 0 ? Math.max(0, ((vlrCargaTot - vlrDivTot) / vlrCargaTot) * 100) : 100;
       document.getElementById('aleKpiCargas').textContent = fmtInt(rows.length); document.getElementById('aleKpiVolAud').textContent = fmtInt(volAudTot); document.getElementById('aleKpiVolDiv').textContent = fmtInt(volDivTot); document.getElementById('aleKpiAcVol').textContent = fmtPct(acVol); document.getElementById('aleKpiVolAc').textContent = fmtInt(volAcTot); document.getElementById('aleKpiVlrCarga').textContent = fmtBRL(vlrCargaTot); document.getElementById('aleKpiVlrDiv').textContent = fmtBRL(vlrDivTot); document.getElementById('aleKpiAcFin').textContent = fmtPct(acFin);
       const bKeys = Object.keys(blocoMap).sort();
       renderChart('chartAleBloco', { type: 'bar', data: { labels: bKeys, datasets: [{ data: bKeys.map(k => blocoMap[k].aud > 0 ? Number((((blocoMap[k].aud - blocoMap[k].div) / blocoMap[k].aud) * 100).toFixed(2)) : 100), backgroundColor: '#10b981', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 24 } }, plugins: { legend: { display: false }, datalabels: barDataLabelsConfig('x', 0, 'pct') }, scales: { y: { min: 0, max: 112 } } } });
       const fSorted = Object.entries(fiscalMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
       renderChart('chartAleFiscal', { type: 'bar', data: { labels: fSorted.map(x => x[0]), datasets: [{ data: fSorted.map(x => x[1]), backgroundColor: '#f59e0b', borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, layout: { padding: { right: 92 } }, plugins: { legend: { display: false }, datalabels: barDataLabelsConfig('y', vlrDivTot, 'brl') }, scales: { x: { grace: '14%' } } } });
-      document.getElementById('tblAleDet').innerHTML = rows.map(r => { const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])), vAud = parseNum(getField(r, ['Volumes auditados:'])), vDiv = parseNum(getField(r, ['Volumes com divergência:'])), vAc = Math.max(0, vAud - vDiv), ac = vAud > 0 ? (vAc / vAud) * 100 : 100; return `<tr><td>${fmtDateBR(dt)}</td><td>${normStr(getField(r, ['Origem:']))}</td><td>${normStr(getField(r, ['Bloco:']))}</td><td>${normStr(getField(r, ['Destino:']))}</td><td>${normStr(getField(r, ['Fiscal da auditoria:']))}</td><td class="num">${fmtInt(vAud)}</td><td class="num">${fmtInt(vDiv)}</td><td class="num">${fmtInt(vAc)}</td><td class="num">${fmtPct(ac)}</td><td class="num">${fmtBRL(parseNum(getField(r, ['Valor total da carga:'])))}</td><td class="num">${fmtBRL(parseNum(getField(r, ['Valor da divergência:'])))}</td><td>${normStr(getField(r, ['Número do BDV:']))}</td><td>${normStr(getField(r, ['Observações:']))}</td></tr>`; }).join('') || '<tr><td colspan="13" style="text-align:center;color:#6b7280;">Sem registros no recorte</td></tr>';
+      document.getElementById('tblAleDet').innerHTML = rows.map(r => { const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])), vAud = parseNum(getField(r, ['Volumes auditados:'])), vDiv = parseNum(getField(r, ['Volumes com divergência:'])), vAc = Math.max(0, vAud - vDiv), ac = vAud > 0 ? (vAc / vAud) * 100 : 100; return `<tr><td>${fmtDateBR(dt)}</td><td>${normStr(getField(r, ['Origem:', 'Filial:']))}</td><td>${normStr(getField(r, ['Bloco:']))}</td><td>${normStr(getField(r, ['Destino:']))}</td><td>${normStr(getField(r, ['Fiscal da auditoria:']))}</td><td class="num">${fmtInt(vAud)}</td><td class="num">${fmtInt(vDiv)}</td><td class="num">${fmtInt(vAc)}</td><td class="num">${fmtPct(ac)}</td><td class="num">${fmtBRL(parseNum(getField(r, ['Valor total da carga auditada:', 'Valor total da carga:'])))}</td><td class="num">${fmtBRL(parseNum(getField(r, ['Valor da divergência / Erros:', 'Valor da divergência:'])))}</td><td>${normStr(getField(r, ['Número do BDV:']))}</td><td>${normStr(getField(r, ['Observações da auditoria:', 'Observações:']))}</td></tr>`; }).join('') || '<tr><td colspan="13" style="text-align:center;color:#6b7280;">Sem registros no recorte</td></tr>';
       document.getElementById('tfootAleDet').innerHTML = `<tr><td colspan="5">Total</td><td class="num">${fmtInt(volAudTot)}</td><td class="num">${fmtInt(volDivTot)}</td><td class="num">${fmtInt(volAcTot)}</td><td class="num">${fmtPct(acVol)}</td><td class="num">${fmtBRL(vlrCargaTot)}</td><td class="num">${fmtBRL(vlrDivTot)}</td><td colspan="2"></td></tr>`;
       reapplyActiveSorts();
     }
@@ -1169,7 +1170,7 @@
     function resetValFilters() { ['valFilial','valBloco','valVencido','valStart','valEnd'].forEach(id => document.getElementById(id).value = ''); renderValidade(); }
     function renderValidade() {
       const fFilial = document.getElementById('valFilial').value, fBloco = document.getElementById('valBloco').value, fVenc = document.getElementById('valVencido').value, fStart = document.getElementById('valStart').value, fEnd = document.getElementById('valEnd').value;
-      const rows = (RAW.baseAudValidade || []).filter(r => { if (!matchesFilterVal(getField(r, ['Bloco:', 'Bloco']), fBloco)) return false; const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])); if (fStart && dt && dt < fStart) return false; if (fEnd && dt && dt > fEnd) return false; if (fFilial && normStr(getField(r, ['Filial:', 'Filial'])) !== fFilial) return false; const venc = normStr(getField(r, ['Encontrado produto vencido:'])).toUpperCase(); if (fVenc === 'SIM' && !venc.startsWith('S')) return false; if (fVenc === 'NÃO' && venc.startsWith('S')) return false; return true; });
+      const rows = (RAW.baseAudValidade || []).filter(r => { if (!matchesFilterVal(getField(r, ['Bloco:', 'Bloco']), fBloco)) return false; const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])); if (fStart && dt && dt < fStart) return false; if (fEnd && dt && dt > fEnd) return false; if (!matchesFilterVal(getField(r, ['Filial:', 'Filial']), fFilial)) return false; const venc = normStr(getField(r, ['Encontrado produto vencido:'])).toUpperCase(); if (fVenc === 'SIM' && !venc.startsWith('S')) return false; if (fVenc === 'NÃO' && venc.startsWith('S')) return false; return true; });
       let endAudTot = 0, endErrTot = 0, vlrVencTot = 0; const byFil = {};
       rows.forEach(r => { const filial = normStr(getField(r, ['Filial:', 'Filial'])) || 'CD', eAud = parseNum(getField(r, ['Soma de endereços auditados referente a validade:'])), eErr = parseNum(getField(r, ['Soma de endereços com erro de validade:'])), vVenc = parseNum(getField(r, ['Valor dos produtos vencidos:'])); endAudTot += eAud; endErrTot += eErr; vlrVencTot += vVenc; if (!byFil[filial]) byFil[filial] = { aud: 0, err: 0, vlr: 0 }; byFil[filial].aud += eAud; byFil[filial].err += eErr; byFil[filial].vlr += vVenc; });
       document.getElementById('valKpiAuds').textContent = fmtInt(rows.length); document.getElementById('valKpiEndAud').textContent = fmtInt(endAudTot); document.getElementById('valKpiEndErr').textContent = fmtInt(endErrTot); document.getElementById('valKpiVlrVenc').textContent = fmtBRL(vlrVencTot);
@@ -1184,7 +1185,7 @@
     function resetGiroFilters() { ['giroFilial','giroBloco','giroOcorrencia','giroStart','giroEnd'].forEach(id => document.getElementById(id).value = ''); renderSemGiro(); }
     function renderSemGiro() {
       const fFilial = document.getElementById('giroFilial').value, fBloco = document.getElementById('giroBloco').value, fOc = document.getElementById('giroOcorrencia').value, fStart = document.getElementById('giroStart').value, fEnd = document.getElementById('giroEnd').value;
-      const rows = (RAW.baseSemGiro90d || []).filter(r => { if (!matchesFilterVal(getField(r, ['Bloco:', 'Bloco']), fBloco)) return false; const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])); if (fStart && dt && dt < fStart) return false; if (fEnd && dt && dt > fEnd) return false; if (fFilial && normStr(getField(r, ['Filial:', 'Filial'])) !== fFilial) return false; return !(fOc && normStr(getField(r, ['Tipo de ocorrência:', 'Tipo de ocorrência'])) !== fOc); });
+      const rows = (RAW.baseSemGiro90d || []).filter(r => { if (!matchesFilterVal(getField(r, ['Bloco:', 'Bloco']), fBloco)) return false; const dt = parseDateISO(getField(r, ['Data da auditoria:', 'Carimbo de data/hora'])); if (fStart && dt && dt < fStart) return false; if (fEnd && dt && dt > fEnd) return false; if (!matchesFilterVal(getField(r, ['Filial:', 'Filial']), fFilial)) return false; return !(fOc && normStr(getField(r, ['Tipo de ocorrência:', 'Tipo de ocorrência'])) !== fOc); });
       let endAudTot = 0, endDivTot = 0; const byFil = {};
       rows.forEach(r => { const filial = normStr(getField(r, ['Filial:', 'Filial'])) || 'CD', eAud = parseNum(getField(r, ['Soma de endereços auditados:'])), eDiv = parseNum(getField(r, ['Soma de endereços com divergências:'])); endAudTot += eAud; endDivTot += eDiv; byFil[filial] = (byFil[filial] || 0) + eDiv; });
       document.getElementById('giroKpiAuds').textContent = fmtInt(rows.length); document.getElementById('giroKpiEndAud').textContent = fmtInt(endAudTot); document.getElementById('giroKpiEndDiv').textContent = fmtInt(endDivTot);
